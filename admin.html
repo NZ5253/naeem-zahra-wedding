@@ -4,39 +4,50 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Guest Manager — Naeem &amp; Zahra</title>
+<meta name="robots" content="noindex">
 <meta name="color-scheme" content="only light">
 <style>
 :root{color-scheme:only light;--parchment:#EFE4CB;--card:#F8F1DE;--ink:#4A3519;--rust:#8A3A16;--gold:#A67C1F;--goldline:#C2A35C}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Georgia,serif;background:var(--parchment);color:var(--ink);padding:34px 16px 80px}
-.wrap{max-width:860px;margin:0 auto}
+.wrap{max-width:900px;margin:0 auto}
 h1{color:var(--rust);font-size:24px;margin:26px 0 2px}
 h1:first-child{margin-top:0}
+h2{color:var(--rust);font-size:17px;margin-bottom:4px}
 p.sub{color:#6B5430;font-style:italic;margin-bottom:14px;font-size:14.5px}
 .panel{background:var(--card);border:1px solid var(--goldline);border-radius:12px;padding:20px;margin-bottom:16px}
 label{display:block;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:12px 0 4px}
-input[type=text],input[type=url]{width:100%;padding:10px 12px;border:1px solid var(--goldline);border-radius:8px;background:#FFFDF6;font-family:inherit;font-size:15px;color:var(--ink)}
+input[type=text],input[type=url],input[type=search],input[type=email],input[type=password],textarea{
+  width:100%;padding:10px 12px;border:1px solid var(--goldline);border-radius:8px;background:#FFFDF6;
+  font-family:inherit;font-size:15px;color:var(--ink)}
+textarea{resize:vertical;line-height:1.45}
 input[type=number]{width:64px;padding:9px;border:1px solid var(--goldline);border-radius:7px;background:#FFFDF6;text-align:center;font-size:15px;font-family:inherit}
-.addrow{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-top:4px}
-.addrow .f{flex:1;min-width:220px}
-.addrow .cnt{text-align:center}
-.addrow .cnt label{margin:0 0 4px}
 button{background:var(--rust);color:#F9EFDF;border:none;border-radius:999px;padding:11px 24px;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;font-family:inherit}
 button.ghost{background:transparent;color:var(--rust);border:1px solid var(--rust)}
 button.mini{padding:7px 14px;font-size:10px}
 button.wa{background:#1FA855}
 button:disabled{opacity:.5;cursor:default}
-.checkline{display:flex;align-items:center;gap:8px;font-size:13.5px;color:#6B5430;margin-top:14px;cursor:pointer}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
 table{width:100%;border-collapse:collapse;margin-top:8px}
 th,td{padding:9px 6px;font-size:14px;text-align:left;border-bottom:1px solid rgba(166,124,31,.25);vertical-align:middle}
 th{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);border-bottom-color:var(--goldline)}
 td.num,th.num{text-align:center}
-.btns{display:flex;gap:6px;flex-wrap:wrap}
+/* headcount */
+.hcgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.hc{background:#FFFDF6;border:1px solid rgba(166,124,31,.35);border-radius:10px;padding:14px}
+.hc-ev{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.hc-n{font-size:15px;margin-top:6px}
+.hc-n b{font-size:30px;color:var(--rust);margin-right:4px}
+.hc-lg{font-size:14.5px;font-weight:bold;margin-top:2px}
+.hc-d{font-size:12.5px;color:#6B5430;margin-top:7px;line-height:1.4}
+.hint:empty{display:none}
 .sent{display:inline-block;background:#DCE9CC;color:#44622A;border-radius:999px;padding:3px 10px;font-size:11px;cursor:pointer;white-space:nowrap}
 .notsent{display:inline-block;background:#F1E6C8;color:#8A6D35;border-radius:999px;padding:3px 10px;font-size:11px;cursor:pointer;white-space:nowrap}
-.del{background:none;border:none;color:#A05A3A;font-size:16px;cursor:pointer;padding:4px}
-.copied{color:var(--rust);font-size:12px;margin-left:10px}
+.del{background:none;border:none;color:#A05A3A;font-size:16px;cursor:pointer;padding:4px;letter-spacing:0;text-transform:none}
+.del.sure{background:#A0321A;color:#fff;font-size:11px;border-radius:999px;padding:6px 12px}
+.copied{color:var(--rust);font-size:12.5px}
 .hint{font-size:12.5px;color:#6B5430;margin-top:10px;font-style:italic}
+.alert{background:#F6DDD0;border:1px solid #C9805C;color:#7A2D0E;border-radius:8px;padding:10px 12px;font-size:13.5px;margin:10px 0}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
 .chip{
   background:#FFFDF6;border:1px solid var(--goldline);color:var(--ink);
@@ -49,22 +60,51 @@ td.num,th.num{text-align:center}
 .customrow input{margin-left:6px}
 .preview{margin-top:14px;font-size:14px;color:#6B5430;font-style:italic}
 .preview b{color:var(--rust);font-style:normal}
-#custTable td{border:none;padding:5px 6px}
-.linkbox{word-break:break-all;background:#FFFDF6;border:1px dashed var(--goldline);border-radius:8px;padding:8px 10px;font-size:12px;margin-top:8px;display:none}
-@media(max-width:620px){ .btns{flex-direction:column} th:nth-child(2),td:nth-child(2){display:none} }
+#custTable td,#custTable th{border:none;padding:5px 6px}
+#custTable.sau input[type=number]{visibility:hidden}
+.linkbox{word-break:break-all;white-space:pre-wrap;background:#FFFDF6;border:1px dashed var(--goldline);border-radius:8px;padding:8px 10px;font-size:12px;margin-top:10px;display:none}
+/* guest rows */
+.g{border-bottom:1px solid rgba(166,124,31,.25);padding:13px 0;display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:start}
+.g:last-child{border-bottom:none}
+.g-name{font-weight:bold;font-size:15.5px}
+.g-inv{font-size:12.5px;color:#6B5430;margin-top:2px}
+.g-reply{font-size:13px;margin-top:7px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ev{border-radius:999px;padding:2px 9px;font-size:11.5px;background:#F1E6C8;color:#8A6D35;white-space:nowrap}
+.ev.ok{background:#DCE9CC;color:#44622A}
+.ev.no{background:#EBD9D2;color:#8A4A30}
+.muted{color:#8A6D35;font-style:italic;font-size:12.5px}
+.flag{color:#A0321A;font-size:12px;font-weight:bold;margin-top:5px}
+.g-act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:340px;align-items:center}
+.empty{color:#8A6D35;font-style:italic;font-size:14px;padding:14px 0 4px}
+.editor{grid-column:1/-1;background:#FFFDF6;border:1px dashed var(--goldline);border-radius:10px;padding:6px 14px 14px}
+.ed-row{padding:10px 0;border-bottom:1px solid rgba(166,124,31,.18)}
+.ed-name{font-size:13.5px;font-weight:bold;margin-bottom:6px}
+.ed-n{display:flex;gap:16px;margin-top:9px;font-size:14px;flex-wrap:wrap}
+.ed-n input{margin-left:6px}
+.listtop{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+.listtop input{flex:1;min-width:200px}
+@media(max-width:700px){
+  .g{grid-template-columns:1fr}
+  .g-act{justify-content:flex-start;max-width:none}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
 
   <h1>Guest Manager</h1>
-  <p class="sub">Type a name, tap how many &amp; which events, press Add — then tap WhatsApp on their row and choose the contact. Done.</p>
+  <p class="sub">Add your guests, send each one their own link on WhatsApp, and see who has replied.</p>
+  <div class="alert" id="storeWarn" hidden>This browser is not saving the list (private window, or storage is full). Use <b>Save backup</b> below before you close this page.</div>
 
+  <!-- ============ 1. add / edit a guest ============ -->
   <div class="panel">
-    <label>Invitation site address (leave blank — it uses this site's own address once deployed)</label>
+    <h2 id="formTitle">Add a guest</h2>
+    <label for="base">Invitation site address (leave blank — it uses this site's own address once deployed)</label>
     <input type="url" id="base" placeholder="e.g. https://naeem-zahra.vercel.app">
-    <label>Guest name</label>
-    <input type="text" id="gname" placeholder="e.g. Fatima bai Abbasali bhai Ratlamwala">
+    <div class="alert" id="baseWarn" hidden>You opened this page as a file on your computer. Type your site address above first, otherwise the links you send will not open.</div>
+
+    <label for="gname">Guest name — put one name per line to add several at once</label>
+    <textarea id="gname" rows="2" placeholder="e.g. Fatima bai Abbasali bhai Ratlamwala"></textarea>
 
     <label>How many? — tap one</label>
     <div class="chips" id="tierChips">
@@ -89,73 +129,186 @@ td.num,th.num{text-align:center}
       <button class="chip" data-scope="custom">Custom per event…</button>
     </div>
     <table id="custTable" style="display:none">
-      <tr><th>Event</th><th class="num">Ladies</th><th class="num">Gents</th></tr>
-      <tr><td>Reet ni Majlis — Sat 13 Mar</td><td class="num"><input type="number" min="0" id="l0" value="2"></td><td class="num"><input type="number" min="0" id="g0" value="2"></td></tr>
-      <tr><td>Majlis — Mon 15 Mar</td><td class="num"><input type="number" min="0" id="l1" value="2"></td><td class="num"><input type="number" min="0" id="g1" value="2"></td></tr>
-      <tr><td>Rukhsati — Wed 17 Mar</td><td class="num"><input type="number" min="0" id="l2" value="2"></td><td class="num"><input type="number" min="0" id="g2" value="2"></td></tr>
-      <tr><td>Valima — Sat 20 Mar</td><td class="num"><input type="number" min="0" id="l3" value="2"></td><td class="num"><input type="number" min="0" id="g3" value="2"></td></tr>
+      <tr><th>Event</th><th class="num">Invited</th><th class="num">Ladies</th><th class="num">Gents</th></tr>
+      <tr><td>Reet ni Majlis — Sat 13 Mar</td><td class="num"><input type="checkbox" id="e0" checked></td><td class="num"><input type="number" min="0" id="l0" value="2"></td><td class="num"><input type="number" min="0" id="g0" value="2"></td></tr>
+      <tr><td>Majlis — Mon 15 Mar</td><td class="num"><input type="checkbox" id="e1" checked></td><td class="num"><input type="number" min="0" id="l1" value="2"></td><td class="num"><input type="number" min="0" id="g1" value="2"></td></tr>
+      <tr><td>Rukhsati — Wed 17 Mar</td><td class="num"><input type="checkbox" id="e2" checked></td><td class="num"><input type="number" min="0" id="l2" value="2"></td><td class="num"><input type="number" min="0" id="g2" value="2"></td></tr>
+      <tr><td>Valima — Sat 20 Mar</td><td class="num"><input type="checkbox" id="e3" checked></td><td class="num"><input type="number" min="0" id="l3" value="2"></td><td class="num"><input type="number" min="0" id="g3" value="2"></td></tr>
     </table>
 
     <p class="preview" id="preview"></p>
-    <div style="margin-top:12px"><button id="addBtn">Add to list</button></div>
+    <div class="row">
+      <button id="addBtn">Add to list</button>
+      <button class="ghost" id="cancelEdit" hidden>Cancel</button>
+      <span class="copied" id="addFlash"></span>
+    </div>
     <p class="hint"><b>Sau</b> means the whole household is invited — no number limits on their reply.
     Otherwise guests can lower their numbers when replying, but never go above what you set here.</p>
   </div>
 
+  <!-- ============ 2. the list ============ -->
+  <h1>Guests</h1>
+  <p class="sub">Tap WhatsApp on a row, choose the contact, send. Their reply shows on the same row.</p>
   <div class="panel">
-    <table id="glist">
-      <tr><th>Guest</th><th>Invited</th><th>Send</th><th></th></tr>
-    </table>
-    <div style="margin-top:14px">
-      <button class="ghost mini" id="csvGuests">Download guest list (CSV)</button>
+    <div class="listtop">
+      <input type="search" id="search" placeholder="Search by name">
+    </div>
+    <div class="chips" id="filterChips"></div>
+    <div id="glist"></div>
+    <div class="row">
+      <button class="ghost mini" id="csvGuests">Download spreadsheet (CSV)</button>
+      <button class="ghost mini" id="backupBtn">Save backup</button>
+      <button class="ghost mini" id="restoreBtn">Restore backup</button>
+      <input type="file" id="restoreFile" accept=".json,application/json" hidden>
       <span class="copied" id="flash"></span>
     </div>
+    <p class="hint" id="backupNote"></p>
     <div class="linkbox" id="lastLink"></div>
   </div>
 
-  <h1>Replies (Firebase guest book)</h1>
-  <p class="sub">Shows every RSVP saved to Firestore, with headcount totals per event. Needs the Firebase setup from README.md.</p>
+  <!-- ============ 3. record a reply ============ -->
+  <h1>Record a reply</h1>
+  <p class="sub">When a guest's RSVP arrives on WhatsApp, copy the whole message and paste it here — it finds the guest by itself.</p>
   <div class="panel">
-    <label>Firebase project ID</label>
-    <input type="text" id="fbPid" placeholder="e.g. naeem-zahra-wedding">
-    <label>Web API key</label>
-    <input type="text" id="fbKey" placeholder="AIza...">
-    <label>API host (leave as is)</label>
-    <input type="text" id="fbHost" value="https://firestore.googleapis.com">
+    <textarea id="pasteBox" rows="5" placeholder="Paste the WhatsApp RSVP message here"></textarea>
+    <div class="row">
+      <button id="pasteBtn">Record reply</button>
+      <span class="copied" id="pasteMsg"></span>
+    </div>
+    <p class="hint">Reply given by phone or in person? Use <b>Set reply</b> on that guest's row instead.</p>
+  </div>
 
-    <div style="margin-top:14px">
-      <button id="loadReplies">Load Replies</button>
-      <button class="ghost" id="csvBtn" style="display:none">Download CSV</button>
+  <!-- ============ 4. headcount ============ -->
+  <h1>Headcount</h1>
+  <p class="sub">Who is coming to each event, from every reply recorded so far.</p>
+  <div class="panel">
+    <div class="hcgrid" id="totals"></div>
+    <p class="hint" id="totalsNote"></p>
+  </div>
+
+  <div id="othersPanel" hidden>
+    <h1>Other replies</h1>
+    <p class="sub">Replies from the open link (no personal invitation), or from a name that is not in your list. They are included in the headcount.</p>
+    <div class="panel"><div id="others"></div></div>
+  </div>
+
+  <!-- ============ 5. online guest book ============ -->
+  <h1>Online replies (optional)</h1>
+  <p class="sub">With the Firebase guest book set up (see README.md), replies save themselves and land on the right row — nothing to paste.</p>
+  <div class="panel">
+    <label for="fbPid">Firebase project ID</label>
+    <input type="text" id="fbPid" placeholder="e.g. naeem-zahra-wedding">
+    <label for="fbKey">Web API key</label>
+    <input type="text" id="fbKey" placeholder="AIza...">
+    <label for="fbHost">API host (leave as is)</label>
+    <input type="text" id="fbHost" value="https://firestore.googleapis.com">
+    <label for="fbEmail">Admin email (only if you made the guest book private)</label>
+    <input type="email" id="fbEmail" placeholder="the sign-in you created in Firebase" autocomplete="username">
+    <label for="fbPass">Admin password (never saved)</label>
+    <input type="password" id="fbPass" autocomplete="current-password">
+    <div class="row">
+      <button id="loadReplies">Load replies</button>
       <span class="copied" id="fbStatus"></span>
     </div>
-    <div id="totals" style="margin-top:18px;overflow-x:auto"></div>
-    <div id="replies" style="margin-top:6px;overflow-x:auto"></div>
   </div>
 </div>
 
 <script>
+"use strict";
 const $ = id => document.getElementById(id);
-const EVENTS = [
-  {key:"reet",     label:"Reet ni Majlis — Sat 13 Mar"},
-  {key:"majlis",   label:"Majlis — Mon 15 Mar"},
-  {key:"rukhsati", label:"Rukhsati — Wed 17 Mar"},
-  {key:"valima",   label:"Valima — Sat 20 Mar"},
-];
 
-/* ---------------- guest list ---------------- */
-let guests = [];
-try{ guests = JSON.parse(localStorage.getItem("nz-guests")||"[]"); }catch(e){}
+/* Must match CONFIG.events in index.html (same keys, names and order). */
+const EVENTS = [
+  {key:"reet",     name:"Reet ni Majlis", label:"Reet ni Majlis — Sat 13 Mar"},
+  {key:"majlis",   name:"Majlis",         label:"Majlis — Mon 15 Mar"},
+  {key:"rukhsati", name:"Rukhsati",       label:"Rukhsati — Wed 17 Mar"},
+  {key:"valima",   name:"Valima",         label:"Valima — Sat 20 Mar"},
+];
+const SHORT = ["Reet","Majlis","Rukhsati","Valima"];
+const FIRESTORE = "https://firestore.googleapis.com";
+const AUTH = "https://identitytoolkit.googleapis.com";
+
+/* ---------------- small helpers ---------------- */
+const esc = s => String(s==null?"":s).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+const int = (v,lo,hi) => Math.min(hi, Math.max(lo, Math.trunc(Number(v))||0));
+const ts = s => { const t = Date.parse(s); return isNaN(t) ? 0 : t; };
+const same = (a,b) => JSON.stringify(a)===JSON.stringify(b);
+const plural = (n,one,many) => n+" "+(n===1?one:many);
+function say(id, text, ms){
+  const el = $(id); el.textContent = text; clearTimeout(el._t);
+  if(ms!==0) el._t = setTimeout(()=>{ el.textContent=""; }, ms||4000);
+}
+function put(key, val){
+  try{ localStorage.setItem(key, typeof val==="string" ? val : JSON.stringify(val)); }
+  catch(e){ $("storeWarn").hidden = false; }
+}
+function get(key, fallback){
+  try{ const v = localStorage.getItem(key); return v==null ? fallback : JSON.parse(v); }catch(e){ return fallback; }
+}
+function newId(){
+  const A = "abcdefghjkmnpqrstuvwxyz23456789";        // no look-alike characters
+  const r = new Uint32Array(8); crypto.getRandomValues(r);
+  return Array.from(r, x => A[x % A.length]).join("");
+}
+
+/* ---------------- the guest list ----------------
+   guest = { id, n, c:[[ladies,gents] x4]  (-1,-1 = sau), sent, sentAt,
+             reply: null | { events:{key:{r:"accept"|"decline", l, g}}, note, at, via } }            */
+const invited = (c,i) => c[i][0]===-1 || c[i][0]+c[i][1] > 0;
+
+function tidyReply(r){
+  if(!r || typeof r!=="object" || !r.events) return null;
+  const events = {};
+  EVENTS.forEach(e=>{
+    const v = r.events[e.key]; if(!v) return;
+    if(v.r==="accept") events[e.key] = {r:"accept", l:int(v.l,0,99), g:int(v.g,0,99)};
+    else if(v.r==="decline") events[e.key] = {r:"decline", l:0, g:0};
+  });
+  const note = String(r.note||"").slice(0,600);
+  if(!Object.keys(events).length && !note) return null;
+  return {events, note, at:r.at||null, via:r.via||"manual"};
+}
+function tidy(g){
+  if(!g || typeof g.n!=="string" || !g.n.trim() || !Array.isArray(g.c)) return null;
+  const c = EVENTS.map((_,i)=>{
+    const p = Array.isArray(g.c[i]) ? g.c[i] : [0,0];
+    return Number(p[0])===-1 ? [-1,-1] : [int(p[0],0,99), int(p[1],0,99)];
+  });
+  return { id: /^[a-z0-9]{6,16}$/.test(g.id||"") ? g.id : newId(),
+           n: g.n.trim().slice(0,80), c, sent: !!g.sent, sentAt: g.sentAt||null, reply: tidyReply(g.reply) };
+}
+const stored = get("nz-guests", []) || [];
+let guests = (Array.isArray(stored) ? stored : []).map(tidy).filter(Boolean);
+let others = get("nz-other-replies", {}) || {};
+function persist(){ put("nz-guests", guests); put("nz-other-replies", others); }
+if(!same(stored, guests)) put("nz-guests", guests);      // lists saved by the older manager get their ids once
 try{ const b = localStorage.getItem("nz-admin-base"); if(b) $("base").value = b; }catch(e){}
 
+function replyState(g){            // none | partial | full
+  const inv = EVENTS.filter((e,i)=>invited(g.c,i));
+  const done = inv.filter(e => g.reply && g.reply.events[e.key]);
+  return !done.length ? "none" : done.length<inv.length ? "partial" : "full";
+}
+function flags(g){                 // replies that go beyond the invitation
+  const out = []; if(!g.reply) return out;
+  EVENTS.forEach((e,i)=>{
+    const v = g.reply.events[e.key]; if(!v || v.r!=="accept") return;
+    if(!invited(g.c,i)) out.push(e.name+": replied but not invited");
+    else if(g.c[i][0]!==-1 && (v.l>g.c[i][0] || v.g>g.c[i][1])) out.push(e.name+": more than invited");
+  });
+  return out;
+}
+
+/* ---------------- links & messages ---------------- */
 function b64url(str){
   return btoa(unescape(encodeURIComponent(str))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 }
 function baseUrl(){
-  const v = $("base").value.trim().replace(/\/+$/,"");
-  if(v) return v;
+  let v = $("base").value.trim().replace(/\/+$/,"");
+  if(v) return /^https?:\/\//i.test(v) ? v : "https://"+v;
   return location.origin + location.pathname.replace(/admin\.html.*/,"").replace(/\/+$/,"");
 }
-function linkFor(g){ return baseUrl() + "/?i=" + b64url(JSON.stringify({n:g.n, c:g.c})); }
+function linkFor(g){ return baseUrl() + "/?i=" + b64url(JSON.stringify({n:g.n, c:g.c, k:g.id})); }
 function msgFor(g){
   return `Assalam-o-Alaikum ${g.n}
 
@@ -166,129 +319,480 @@ ${linkFor(g)}
 
 JazakAllah Khair`;
 }
+function pairText(l,g){ const p=[]; if(l) p.push(l+"L"); if(g) p.push(g+"G"); return p.join(" · "); }
 function invitedSummary(g){
-  const same = g.c.every(p=>p[0]===g.c[0][0] && p[1]===g.c[0][1]);
-  const pair = p => p[0]===-1 ? "Sau" : (p[0]||0)+"L · "+(p[1]||0)+"G";
-  if(same) return (g.c[0][0]===-1 ? "Sau — whole house" : pair(g.c[0]))+" — all events";
-  return g.c.map((p,i)=>EVENTS[i].label.split(" — ")[0]+": "+((p[0]+p[1])?pair(p):"—")).join("; ");
+  const one = p => p[0]===-1 ? "Sau" : pairText(p[0],p[1]);
+  const inc = g.c.map((p,i)=>invited(g.c,i));
+  const first = g.c[inc.indexOf(true)];
+  if(inc.every(Boolean) && g.c.every(p=>same(p,first)))
+    return (first[0]===-1 ? "Sau — whole house" : one(first)) + " — all events";
+  return g.c.map((p,i)=>SHORT[i]+": "+(inc[i]?one(p):"—")).join("; ");
 }
-function persist(){ localStorage.setItem("nz-guests", JSON.stringify(guests)); }
-function flash(t){ $("flash").textContent = "✓ "+t; setTimeout(()=>$("flash").textContent="",2200); }
+function copyText(text){
+  const box = $("lastLink"); box.style.display = "block"; box.textContent = text;
+  if(navigator.clipboard && navigator.clipboard.writeText)
+    return navigator.clipboard.writeText(text).then(()=>true, ()=>false);
+  return Promise.resolve(false);
+}
 
-function render(){
-  const rows = guests.map((g,i)=>`
-    <tr>
-      <td><b>${g.n.replace(/</g,"&lt;")}</b></td>
-      <td style="font-size:12.5px">${invitedSummary(g)}</td>
-      <td><span class="btns">
-        <button class="mini wa" data-a="wa" data-i="${i}">WhatsApp</button>
-        <button class="mini ghost" data-a="link" data-i="${i}">Copy link</button>
-        <button class="mini ghost" data-a="msg" data-i="${i}">Copy msg</button>
-        <span class="${g.sent?"sent":"notsent"}" data-a="toggle" data-i="${i}">${g.sent?"✓ sent":"not sent"}</span>
-      </span></td>
-      <td><button class="del" data-a="del" data-i="${i}" title="remove">✕</button></td>
-    </tr>`).join("");
-  $("glist").innerHTML = `<tr><th>Guest</th><th>Invited</th><th>Send</th><th></th></tr>` +
-    (rows || `<tr><td colspan="4" style="color:#8A6D35;font-style:italic">No guests yet — add your first above.</td></tr>`);
+/* ---------------- list view ---------------- */
+const view = { filter:"all", q:"", replyFor:null, draft:null, editId:null, delId:null, delOther:null };
+const FILTERS = [["all","All"],["unsent","Not sent"],["waiting","Waiting for reply"],["replied","Replied"]];
+function inFilter(g, f){
+  const s = replyState(g);
+  if(f==="unsent") return !g.sent;
+  if(f==="waiting") return g.sent && s==="none";
+  if(f==="replied") return s!=="none";
+  return true;
+}
+function renderFilters(){
+  $("filterChips").innerHTML = FILTERS.map(([k,label])=>
+    `<button class="chip ${view.filter===k?"on":""}" data-f="${k}">${label} (${guests.filter(g=>inFilter(g,k)).length})</button>`).join("");
+}
+function eventPill(e, v){
+  if(!v) return `<span class="ev">${e} ?</span>`;
+  if(v.r==="decline") return `<span class="ev no">${e} ✗</span>`;
+  return `<span class="ev ok">${e} ✓ ${pairText(v.l,v.g)}</span>`;
+}
+const VIA = {whatsapp:"WhatsApp", manual:"entered by you", online:"online"};
+function whenText(r){
+  const d = ts(r.at) ? new Date(r.at).toLocaleDateString(undefined,{day:"numeric",month:"short"}) : "";
+  return (VIA[r.via]||"") + (d ? " · "+d : "");
+}
+function replyHTML(g){
+  const st = replyState(g), r = g.reply;
+  const any = r && Object.keys(r.events).length;
+  if(!any) return `<span class="muted">${g.sent?"No reply yet":"Not sent yet"}</span>`;
+  const pills = EVENTS.map((e,i)=>{
+    const v = r.events[e.key];
+    return (invited(g.c,i) || v) ? eventPill(SHORT[i], v) : "";
+  }).join("");
+  return pills + `<span class="muted">${st==="partial"?"partly answered · ":""}${esc(whenText(r))}</span>`
+       + (r.note ? `<span class="muted">“${esc(r.note)}”</span>` : "");
+}
+function editorHTML(g){
+  const d = view.draft;
+  const rows = EVENTS.map((e,i)=>{
+    if(!invited(g.c,i) && !d.events[e.key]) return "";
+    const v = d.events[e.key] || {r:"", l:0, g:0};
+    return `<div class="ed-row" data-ev="${e.key}">
+      <div class="ed-name">${e.label}</div>
+      <div class="chips">
+        <button class="chip ${v.r==="accept"?"on":""}" data-a="ed-set" data-v="accept">Coming</button>
+        <button class="chip ${v.r==="decline"?"on":""}" data-a="ed-set" data-v="decline">Not coming</button>
+        <button class="chip ${!v.r?"on":""}" data-a="ed-set" data-v="">No answer</button>
+      </div>
+      ${v.r==="accept" ? `<div class="ed-n">
+        <span>Ladies<input type="number" min="0" max="99" value="${v.l}" data-k="l"></span>
+        <span>Gents<input type="number" min="0" max="99" value="${v.g}" data-k="g"></span>
+      </div>` : ""}
+    </div>`;
+  }).join("");
+  return `<div class="editor">${rows}
+    <label>Note (optional)</label>
+    <input type="text" data-k="note" maxlength="300" value="${esc(d.note)}">
+    <div class="row">
+      <button class="mini" data-a="ed-save">Save reply</button>
+      <button class="mini ghost" data-a="ed-clear">Clear reply</button>
+      <button class="mini ghost" data-a="ed-cancel">Cancel</button>
+      <span class="copied" data-role="ed-msg"></span>
+    </div>
+  </div>`;
+}
+function rowHTML(g){
+  const f = flags(g), sure = view.delId===g.id;
+  return `<div class="g" data-id="${g.id}">
+    <div>
+      <div class="g-name">${esc(g.n)}</div>
+      <div class="g-inv">${esc(invitedSummary(g))}</div>
+      <div class="g-reply">${replyHTML(g)}</div>
+      ${f.length ? `<div class="flag">⚠ ${esc(f.join("; "))}</div>` : ""}
+    </div>
+    <div class="g-act">
+      <button class="mini wa" data-a="wa">WhatsApp</button>
+      <button class="mini ghost" data-a="link">Copy link</button>
+      <button class="mini ghost" data-a="msg">Copy msg</button>
+      <span class="${g.sent?"sent":"notsent"}" data-a="toggle" title="Tap to change">${g.sent?"✓ sent":"not sent"}</span>
+      <button class="mini ghost" data-a="reply">${g.reply?"Edit reply":"Set reply"}</button>
+      <button class="mini ghost" data-a="edit">Edit</button>
+      <button class="del${sure?" sure":""}" data-a="del" title="Remove this guest">${sure?"Remove?":"✕"}</button>
+    </div>
+    ${view.replyFor===g.id ? editorHTML(g) : ""}
+  </div>`;
+}
+function renderList(){
+  const rows = guests.filter(g => inFilter(g, view.filter) && (!view.q || g.n.toLowerCase().includes(view.q)));
+  $("glist").innerHTML = !guests.length ? `<p class="empty">No guests yet — add your first above.</p>`
+    : !rows.length ? `<p class="empty">No guests match.</p>`
+    : rows.map(rowHTML).join("");
+}
+
+/* ---------------- headcount ---------------- */
+function headcount(){
+  return EVENTS.map((e,i)=>{
+    const t = {inv:0, invL:0, invG:0, sau:0, yes:0, no:0, wait:0, l:0, g:0};
+    guests.forEach(x=>{
+      const isInv = invited(x.c,i), v = x.reply && x.reply.events[e.key];
+      if(isInv){ t.inv++; if(x.c[i][0]===-1) t.sau++; else{ t.invL+=x.c[i][0]; t.invG+=x.c[i][1]; } }
+      if(v && v.r==="accept"){ t.yes++; t.l+=v.l; t.g+=v.g; }
+      else if(v && v.r==="decline"){ if(isInv) t.no++; }
+      else if(isInv) t.wait++;
+    });
+    Object.values(others).forEach(o=>{
+      const v = o.events && o.events[e.key]; if(!v) return;
+      if(v.r==="accept"){ t.yes++; t.l+=v.l; t.g+=v.g; } else if(v.r==="decline") t.no++;
+    });
+    return t;
+  });
+}
+function renderTotals(){
+  $("totals").innerHTML = headcount().map((t,i)=>{
+    const upto = [pairText(t.invL,t.invG), t.sau ? plural(t.sau,"whole house","whole houses") : ""].filter(Boolean).join(" + ");
+    return `<div class="hc" data-ev="${EVENTS[i].key}">
+      <div class="hc-ev">${EVENTS[i].label}</div>
+      <div class="hc-n"><b>${t.l+t.g}</b> coming</div>
+      <div class="hc-lg">${plural(t.l,"lady","ladies")} · ${plural(t.g,"gent","gents")}</div>
+      <div class="hc-d">Households: ${t.yes} coming · ${t.no} not coming · ${t.wait} no answer yet</div>
+      <div class="hc-d">Invited: ${plural(t.inv,"household","households")}${upto?` (up to ${upto})`:""}</div>
+    </div>`;
+  }).join("");
+  const n = Object.keys(others).length;
+  $("totalsNote").textContent = n ? "Includes "+plural(n,"reply","replies")+" from outside your list (see Other replies)." : "";
+}
+function renderOthers(){
+  const ids = Object.keys(others).sort((a,b)=>String(others[a].name).localeCompare(String(others[b].name)));
+  $("othersPanel").hidden = !ids.length;
+  $("others").innerHTML = ids.map(id=>{
+    const o = others[id], sure = view.delOther===id;
+    return `<div class="g" data-id="${esc(id)}">
+      <div>
+        <div class="g-name">${esc(o.name)}</div>
+        <div class="g-reply">${EVENTS.map((e,i)=> o.events[e.key] ? eventPill(SHORT[i], o.events[e.key]) : "").join("")}
+          <span class="muted">${esc(whenText(o))}</span>${o.note ? `<span class="muted">“${esc(o.note)}”</span>` : ""}</div>
+      </div>
+      <div class="g-act"><button class="del${sure?" sure":""}" data-a="odel" title="Remove this reply">${sure?"Remove?":"✕"}</button></div>
+    </div>`;
+  }).join("");
+}
+function renderBackupNote(){
+  const last = get("nz-last-backup", null);
+  $("backupNote").textContent = "This list is kept only in this browser on this device. "
+    + (last ? "Last backup saved "+new Date(last).toLocaleString(undefined,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+"."
+            : (guests.length ? "No backup saved yet — press Save backup and keep the file safe." : "Save a backup after each session."));
+}
+function render(){ renderFilters(); renderList(); renderTotals(); renderOthers(); renderBackupNote(); }
+
+/* ---------------- list actions ---------------- */
+function openEditor(g){
+  view.replyFor = g.id;
+  view.draft = g.reply ? JSON.parse(JSON.stringify({events:g.reply.events, note:g.reply.note}))
+                       : {events:{}, note:""};
 }
 $("glist").addEventListener("click", e=>{
-  const a = e.target.dataset.a; if(!a) return;
-  const i = +e.target.dataset.i; const g = guests[i];
-  if(a==="del"){ guests.splice(i,1); persist(); render(); return; }
-  if(a==="toggle"){ g.sent = !g.sent; persist(); render(); return; }
+  const t = e.target.closest("[data-a]"); if(!t) return;
+  const row = t.closest(".g"); if(!row) return;
+  const g = guests.find(x=>x.id===row.dataset.id); if(!g) return;
+  const a = t.dataset.a;
+  if(a!=="del") view.delId = null;
+
+  if(a==="del"){
+    if(view.delId!==g.id){ view.delId = g.id; render(); return; }      // first tap asks, second removes
+    guests = guests.filter(x=>x!==g); view.delId = null;
+    if(view.editId===g.id) stopEdit();
+    if(view.replyFor===g.id) view.replyFor = null;
+    persist(); render(); return;
+  }
+  if(a==="toggle"){ g.sent = !g.sent; g.sentAt = g.sent ? new Date().toISOString() : null; persist(); render(); return; }
   if(a==="wa"){
-    g.sent = true; persist(); render();
+    g.sent = true; g.sentAt = new Date().toISOString(); persist(); render();
     window.open("https://wa.me/?text="+encodeURIComponent(msgFor(g)), "_blank");
     return;
   }
-  if(a==="link"){ navigator.clipboard.writeText(linkFor(g)); $("lastLink").style.display="block"; $("lastLink").textContent=linkFor(g); flash("link copied"); }
-  if(a==="msg"){ g.sent = true; persist(); render(); navigator.clipboard.writeText(msgFor(g)); flash("message copied"); }
+  if(a==="link"){ render(); copyText(linkFor(g)).then(ok=>say("flash", ok?"✓ link copied":"Copy the link from the box below")); return; }
+  if(a==="msg"){
+    g.sent = true; g.sentAt = g.sentAt || new Date().toISOString(); persist(); render();
+    copyText(msgFor(g)).then(ok=>say("flash", ok?"✓ message copied":"Copy the message from the box below")); return;
+  }
+  if(a==="edit"){ startEdit(g); return; }
+  if(a==="reply"){ if(view.replyFor===g.id) view.replyFor = null; else openEditor(g); render(); return; }
+
+  /* --- reply editor --- */
+  const d = view.draft;
+  if(a==="ed-set"){
+    const key = t.closest(".ed-row").dataset.ev, i = EVENTS.findIndex(x=>x.key===key), v = t.dataset.v;
+    if(!v) delete d.events[key];
+    else if(v==="decline") d.events[key] = {r:"decline", l:0, g:0};
+    else{
+      const old = d.events[key], sau = g.c[i][0]===-1;
+      d.events[key] = (old && old.r==="accept") ? old : {r:"accept", l: sau?0:g.c[i][0], g: sau?0:g.c[i][1]};
+    }
+    render(); return;
+  }
+  if(a==="ed-cancel"){ view.replyFor = null; render(); return; }
+  if(a==="ed-clear"){ g.reply = null; view.replyFor = null; persist(); render(); return; }
+  if(a==="ed-save"){
+    const bad = EVENTS.find(x => d.events[x.key] && d.events[x.key].r==="accept" && d.events[x.key].l+d.events[x.key].g===0);
+    if(bad){ row.querySelector('[data-role="ed-msg"]').textContent = "Enter how many are coming to "+bad.name; return; }
+    g.reply = tidyReply({events:d.events, note:d.note, at:new Date().toISOString(), via:"manual"});
+    if(g.reply) g.sent = true;
+    view.replyFor = null; persist(); render(); return;
+  }
+});
+$("glist").addEventListener("input", e=>{
+  const k = e.target.dataset.k; if(!k || !view.draft) return;
+  if(k==="note"){ view.draft.note = e.target.value; return; }
+  const r = e.target.closest(".ed-row"); if(!r) return;
+  const v = view.draft.events[r.dataset.ev]; if(v) v[k] = int(e.target.value,0,99);
+});
+$("filterChips").addEventListener("click", e=>{
+  const c = e.target.closest("[data-f]"); if(!c) return;
+  view.filter = c.dataset.f; render();
+});
+$("search").addEventListener("input", e=>{ view.q = e.target.value.trim().toLowerCase(); renderList(); });
+$("others").addEventListener("click", e=>{
+  const t = e.target.closest('[data-a="odel"]'); if(!t) return;
+  const id = t.closest(".g").dataset.id;
+  if(view.delOther!==id){ view.delOther = id; render(); return; }
+  delete others[id]; view.delOther = null; persist(); render();
 });
 
-/* ---- how many / which events chips ---- */
+/* ---------------- add / edit form ---------------- */
 let tier = "2-2", scope = "1111";
-const EVNAMES = ["Reet","Majlis","Rukhsati","Valima"];
 function setChip(groupId, attr, val){
   document.querySelectorAll("#"+groupId+" .chip").forEach(c=>c.classList.toggle("on", c.dataset[attr]===val));
 }
 function tierPair(){
   if(tier==="sau") return [-1,-1];
-  if(tier==="custom") return [+$("gl").value||0, +$("gg").value||0];
+  if(tier==="custom") return [int($("gl").value,0,99), int($("gg").value,0,99)];
   const m = tier.split("-"); return [+m[0],+m[1]];
 }
 function currentC(){
-  if(scope==="custom") return [0,1,2,3].map(i=>[+$("l"+i).value||0, +$("g"+i).value||0]);
+  if(scope==="custom") return [0,1,2,3].map(i=>{
+    if(!$("e"+i).checked) return [0,0];
+    return tier==="sau" ? [-1,-1] : [int($("l"+i).value,0,99), int($("g"+i).value,0,99)];
+  });
   const p = tierPair();
   return scope.split("").map(b=> b==="1" ? p.slice() : [0,0]);
 }
-function previewText(){
+function fillCustom(p){ for(let i=0;i<4;i++){ $("l"+i).value = p[0]; $("g"+i).value = p[1]; } }
+function showForm(){
+  setChip("tierChips","tier",tier); setChip("scopeChips","scope",scope);
+  $("tierCustom").classList.toggle("show", tier==="custom");
+  $("custTable").style.display = scope==="custom" ? "table" : "none";
+  $("custTable").classList.toggle("sau", tier==="sau");
   const p = tierPair();
   const who = tier==="sau" ? "Sau — whole house"
     : `${p[0]} lad${p[0]===1?"y":"ies"} · ${p[1]} gent${p[1]===1?"":"s"}`;
   let evs;
-  if(scope==="custom") evs = "counts per event as set below";
+  if(scope==="custom") evs = tier==="sau" ? "the events ticked below" : "numbers per event as set below";
   else{
-    const inc = scope.split("").map((b,i)=>b==="1"?EVNAMES[i]:null).filter(Boolean);
+    const inc = scope.split("").map((b,i)=>b==="1"?SHORT[i]:null).filter(Boolean);
     evs = inc.length===4 ? "all four events" : inc.join(" + ");
   }
-  $("preview").innerHTML = `This guest gets: <b>${who}</b> — <b>${evs}</b>`;
+  $("preview").innerHTML = scope==="custom" && tier!=="sau"
+    ? `This guest gets: <b>${evs}</b>`
+    : `This guest gets: <b>${who}</b> — <b>${evs}</b>`;
+  $("baseWarn").hidden = !(location.protocol==="file:" && !$("base").value.trim());
 }
 $("tierChips").addEventListener("click", e=>{
   const c = e.target.closest(".chip"); if(!c) return;
-  tier = c.dataset.tier; setChip("tierChips","tier",tier);
-  $("tierCustom").classList.toggle("show", tier==="custom");
-  if(scope==="custom" && tier!=="sau"){
-    const p = tierPair();
-    for(let i=0;i<4;i++){ $("l"+i).value = p[0]; $("g"+i).value = p[1]; }
-  }
-  previewText();
+  tier = c.dataset.tier;
+  if(scope==="custom" && tier!=="sau") fillCustom(tierPair());
+  showForm();
 });
 $("scopeChips").addEventListener("click", e=>{
   const c = e.target.closest(".chip"); if(!c) return;
-  scope = c.dataset.scope; setChip("scopeChips","scope",scope);
-  $("custTable").style.display = scope==="custom" ? "table" : "none";
+  scope = c.dataset.scope;
   if(scope==="custom"){
-    const p = tier==="sau" ? [2,2] : tierPair();
-    for(let i=0;i<4;i++){ $("l"+i).value = p[0]; $("g"+i).value = p[1]; }
+    fillCustom(tier==="sau" ? [2,2] : tierPair());
+    for(let i=0;i<4;i++) $("e"+i).checked = true;
   }
-  previewText();
+  showForm();
 });
-["gl","gg"].forEach(id=>$(id).addEventListener("input", previewText));
-previewText();
+["gl","gg"].forEach(id=>$(id).addEventListener("input", showForm));
+$("base").addEventListener("change", ()=>{ put("nz-admin-base", $("base").value.trim()); showForm(); });
+
+function startEdit(g){
+  view.editId = g.id;
+  $("gname").value = g.n;
+  const sau = g.c.some(p=>p[0]===-1);
+  tier = sau ? "sau" : "custom"; scope = "custom";
+  const top = g.c.reduce((m,p)=>[Math.max(m[0],p[0]), Math.max(m[1],p[1])], [0,0]);
+  $("gl").value = sau ? 2 : top[0]; $("gg").value = sau ? 2 : top[1];
+  g.c.forEach((p,i)=>{
+    $("e"+i).checked = invited(g.c,i);
+    $("l"+i).value = p[0]<0 ? 0 : p[0]; $("g"+i).value = p[1]<0 ? 0 : p[1];
+  });
+  $("formTitle").textContent = "Edit guest";
+  $("addBtn").textContent = "Save changes";
+  $("cancelEdit").hidden = false;
+  showForm(); render();
+  $("formTitle").scrollIntoView({block:"start"});
+}
+function stopEdit(){
+  view.editId = null; tier = "2-2"; scope = "1111";
+  $("gname").value = ""; $("gl").value = 2; $("gg").value = 2;
+  $("formTitle").textContent = "Add a guest";
+  $("addBtn").textContent = "Add to list";
+  $("cancelEdit").hidden = true;
+  showForm();
+}
+$("cancelEdit").addEventListener("click", stopEdit);
 
 $("addBtn").addEventListener("click", ()=>{
-  const n = $("gname").value.trim();
-  if(!n){ flash("enter a name first"); return; }
-  localStorage.setItem("nz-admin-base", $("base").value.trim());
+  const names = $("gname").value.split(/\n+/).map(s=>s.trim().replace(/\s+/g," ").slice(0,80)).filter(Boolean);
+  if(!names.length){ say("addFlash","Enter a name first"); return; }
+  put("nz-admin-base", $("base").value.trim());
   const c = currentC();
-  if(!c.some(p=>p[0]>0 || p[1]>0 || p[0]===-1)){ flash("no events / counts selected"); return; }
-  guests.unshift({n, c, sent:false});
+  if(!c.some(p=>p[0]>0 || p[1]>0 || p[0]===-1)){ say("addFlash","Choose at least one event and a number"); return; }
+
+  if(view.editId){
+    const g = guests.find(x=>x.id===view.editId);
+    if(!g){ stopEdit(); return; }
+    const changed = g.n!==names[0] || !same(g.c,c), wasSent = g.sent;
+    if(changed){ g.n = names[0]; g.c = c; if(wasSent){ g.sent = false; g.sentAt = null; } }
+    persist(); stopEdit(); render();
+    say("addFlash", !changed ? "No changes" : wasSent ? "✓ Saved — their link has changed, so send it to them again" : "✓ Saved", 7000);
+    return;
+  }
+
+  const fresh = []; let skipped = 0;
+  names.forEach(n=>{
+    const dup = guests.concat(fresh).some(g=>g.n.toLowerCase()===n.toLowerCase() && same(g.c,c));
+    if(dup){ skipped++; return; }
+    fresh.push({id:newId(), n, c:c.map(p=>p.slice()), sent:false, sentAt:null, reply:null});
+  });
+  guests = fresh.concat(guests);
   persist(); render();
-  $("gname").value=""; $("gname").focus();
+  $("gname").value = ""; $("gname").focus();
+  say("addFlash", (fresh.length ? "✓ "+plural(fresh.length,"guest","guests")+" added" : "Nothing added")
+    + (skipped ? " — "+skipped+" already in the list" : ""));
 });
-$("gname").addEventListener("keydown", e=>{ if(e.key==="Enter") $("addBtn").click(); });
+$("gname").addEventListener("keydown", e=>{
+  if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); $("addBtn").click(); }
+});
 
-$("csvGuests").addEventListener("click", ()=>{
-  const head = ["Guest", ...EVENTS.map(e=>e.label+" (L)"), ...EVENTS.map(e=>e.label+" (G)"), "Sent", "Link"];
-  const lines = [head.join(",")].concat(guests.map(g=>{
-    const cells = [g.n, ...g.c.map(p=>p[0]), ...g.c.map(p=>p[1]), g.sent?"yes":"no", linkFor(g)];
-    return cells.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(",");
+/* ---------------- pasted WhatsApp replies ---------------- */
+function parseReply(text){
+  const t = String(text||"").replace(/\r/g,"");
+  const nameM = t.match(/RSVP\s*[—–-]\s*(.+)/);
+  const refM  = t.match(/^\s*Ref:\s*([A-Za-z0-9-]+)\s*$/m);
+  const noteM = t.match(/(?:^|\n)Note:\s*([\s\S]*?)(?=\n\s*Ref:|$)/);
+  const events = {}; let found = 0;
+  EVENTS.forEach(e=>{
+    const name = e.name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+    const m = t.match(new RegExp("^[^A-Za-z0-9\\n]*"+name+"\\s*\\([^)\\n]*\\)\\s*:(.*)$","mi"));
+    if(!m) return; found++;
+    if(/accept/i.test(m[1])){
+      const l = m[1].match(/(\d+)\s*lad/i), g = m[1].match(/(\d+)\s*gent/i);
+      events[e.key] = {r:"accept", l: l?+l[1]:0, g: g?+g[1]:0};
+    }else if(/decline/i.test(m[1])) events[e.key] = {r:"decline", l:0, g:0};
+  });
+  if(!nameM || !found) return null;
+  return { name:nameM[1].trim(), ref: refM ? refM[1].toLowerCase() : "", events, note: noteM ? noteM[1].trim() : "" };
+}
+function recordPasted(text){
+  const p = parseReply(text);
+  if(!p) return {ok:false, msg:"That does not look like an RSVP message — paste the whole message the guest sent."};
+  const reply = tidyReply({events:p.events, note:p.note, at:new Date().toISOString(), via:"whatsapp"})
+             || {events:{}, note:"", at:new Date().toISOString(), via:"whatsapp"};
+  let g = p.ref ? guests.find(x=>x.id===p.ref) : null;
+  if(!g && !p.ref.startsWith("open-")){
+    const byName = guests.filter(x=>x.n.toLowerCase()===p.name.toLowerCase());
+    if(byName.length>1) return {ok:false, msg:`${byName.length} guests are called “${p.name}” — use Set reply on the right row.`};
+    g = byName[0] || null;
+  }
+  if(g){
+    g.reply = reply; g.sent = true; persist(); render();
+    const f = flags(g);
+    return {ok:true, guest:g, msg:"✓ Recorded for "+g.n + (f.length ? " — check: "+f.join("; ") : "")};
+  }
+  others[p.ref || "name-"+p.name.toLowerCase().replace(/[^a-z0-9]+/g,"-")] = Object.assign({name:p.name}, reply);
+  persist(); render();
+  return {ok:true, msg:"✓ Recorded under Other replies — “"+p.name+"” is not in your guest list."};
+}
+$("pasteBtn").addEventListener("click", ()=>{
+  const res = recordPasted($("pasteBox").value);
+  if(res.ok) $("pasteBox").value = "";
+  say("pasteMsg", res.msg, 9000);
+});
+
+/* ---------------- spreadsheet, backup, restore ---------------- */
+function csvText(){
+  const head = ["Guest","Ref","Sent","Reply"];
+  EVENTS.forEach(e=>head.push(e.label+" — invited ladies", e.label+" — invited gents", e.label+" — reply",
+                              e.label+" — ladies coming", e.label+" — gents coming"));
+  head.push("Note","Replied on","Link");
+  const evCells = (c, r) => [].concat(...EVENTS.map((e,i)=>{
+    const v = r && r.events[e.key], isInv = c && invited(c,i);
+    return [ !c ? "" : !isInv ? "" : c[i][0]===-1 ? "Sau" : c[i][0],
+             !c ? "" : !isInv ? "" : c[i][0]===-1 ? "Sau" : c[i][1],
+             !v ? "" : v.r==="accept" ? "coming" : "not coming",
+             v && v.r==="accept" ? v.l : "", v && v.r==="accept" ? v.g : "" ];
   }));
+  const rows = guests.map(g=>[g.n, g.id, g.sent?"yes":"no", {none:"no reply",partial:"partly",full:"replied"}[replyState(g)],
+      ...evCells(g.c, g.reply), g.reply?g.reply.note:"", g.reply&&g.reply.at?g.reply.at.slice(0,10):"", linkFor(g)])
+    .concat(Object.keys(others).map(id=>{ const o = others[id];
+      return [o.name, id, "", "not in list", ...evCells(null, o), o.note||"", o.at?String(o.at).slice(0,10):"", ""]; }));
+  const cell = v => { let s = String(v==null?"":v); if(/^[=+\-@]/.test(s)) s = "'"+s; return '"'+s.replace(/"/g,'""')+'"'; };
+  return "﻿" + [head].concat(rows).map(r=>r.map(cell).join(",")).join("\r\n");
+}
+function backupText(){
+  return JSON.stringify({app:"nz-guest-manager", version:1, savedAt:new Date().toISOString(),
+                         base:$("base").value.trim(), guests, others}, null, 1);
+}
+function restoreFromText(text){
+  let data; try{ data = JSON.parse(text); }catch(e){ data = null; }
+  if(!data || data.app!=="nz-guest-manager" || !Array.isArray(data.guests))
+    return {ok:false, msg:"That file is not a Guest Manager backup."};
+  let added = 0, updated = 0;
+  data.guests.map(tidy).filter(Boolean).forEach(b=>{
+    const g = guests.find(x=>x.id===b.id);
+    if(!g){ guests.push(b); added++; return; }
+    let ch = false;
+    if(b.sent && !g.sent){ g.sent = true; g.sentAt = b.sentAt; ch = true; }
+    if(b.reply && (!g.reply || ts(b.reply.at)>ts(g.reply.at))){ g.reply = b.reply; ch = true; }
+    if(ch) updated++;
+  });
+  Object.keys(data.others||{}).forEach(id=>{
+    const o = data.others[id], r = tidyReply(o); if(!r) return;
+    if(!others[id] || ts(r.at)>ts(others[id].at)) others[id] = Object.assign({name:String(o.name||"Guest").slice(0,80)}, r);
+  });
+  if(data.base && !$("base").value.trim()){ $("base").value = data.base; put("nz-admin-base", data.base); }
+  persist(); render(); showForm();
+  return {ok:true, added, updated, msg: (added||updated)
+    ? "✓ Restored — "+plural(added,"guest","guests")+" added, "+updated+" updated"
+    : "Nothing new in that backup — your list already has everything"};
+}
+function download(name, text, type){
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));
-  a.download = "guest-list.csv"; a.click(); URL.revokeObjectURL(a.href);
+  a.href = URL.createObjectURL(new Blob([text],{type}));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+const today = () => new Date().toISOString().slice(0,10);
+$("csvGuests").addEventListener("click", ()=>download("guest-list-"+today()+".csv", csvText(), "text/csv"));
+$("backupBtn").addEventListener("click", ()=>{
+  download("guest-list-backup-"+today()+".json", backupText(), "application/json");
+  put("nz-last-backup", new Date().toISOString()); renderBackupNote();
+  say("flash","✓ Backup saved — keep the file somewhere safe");
 });
-render();
+$("restoreBtn").addEventListener("click", ()=>$("restoreFile").click());
+$("restoreFile").addEventListener("change", async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  let res; try{ res = restoreFromText(await f.text()); }catch(err){ res = {msg:"Could not read that file."}; }
+  e.target.value = ""; say("flash", res.msg, 8000);
+});
 
-/* ---------------- Replies dashboard (Firestore) ---------------- */
+/* ---------------- online guest book (Firestore) ---------------- */
 try{
-  const saved = JSON.parse(localStorage.getItem("nz-admin-fb")||"{}");
-  if(saved.pid) $("fbPid").value = saved.pid;
-  if(saved.key) $("fbKey").value = saved.key;
-  if(saved.host) $("fbHost").value = saved.host;
+  const s = get("nz-admin-fb", {}) || {};
+  if(s.pid) $("fbPid").value = s.pid;
+  if(s.key) $("fbKey").value = s.key;
+  if(s.host) $("fbHost").value = s.host;
+  if(s.email) $("fbEmail").value = s.email;
 }catch(e){}
-
-let lastRows = [];
+let idToken = "";
 function un(f){
   if(f==null) return "";
   if("stringValue" in f) return f.stringValue;
@@ -297,74 +801,85 @@ function un(f){
   if("mapValue" in f){ const o={}; const ff=f.mapValue.fields||{}; for(const k in ff) o[k]=un(ff[k]); return o; }
   return "";
 }
-$("loadReplies").onclick = async ()=>{
+function fromDoc(d){
+  const f = d.fields||{}, evs = un(f.events)||{}, events = {};
+  EVENTS.forEach(e=>{
+    const v = evs[e.key]; if(!v) return;
+    if(v.reply==="accept") events[e.key] = {r:"accept", l:v.ladies, g:v.gents};
+    else if(v.reply==="decline") events[e.key] = {r:"decline"};
+  });
+  return { id:String(d.name||"").split("/").pop(), name:String(un(f.guest)||"Guest").slice(0,80),
+           reply: tidyReply({events, note:un(f.note), at:un(f.updatedAt)||null, via:"online"}) };
+}
+async function signIn(key, email, password){
+  const r = await fetch(AUTH+"/v1/accounts:signInWithPassword?key="+encodeURIComponent(key),
+    {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({email, password, returnSecureToken:true})});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok || !j.idToken) throw new Error("SIGNIN");
+  return j.idToken;
+}
+async function loadReplies(quiet){
   const pid = $("fbPid").value.trim(), key = $("fbKey").value.trim(),
-        host = ($("fbHost").value.trim()||"https://firestore.googleapis.com").replace(/\/+$/,"");
-  if(!pid){ $("fbStatus").textContent="enter the project ID"; return; }
-  localStorage.setItem("nz-admin-fb", JSON.stringify({pid, key, host}));
-  $("fbStatus").textContent = "loading…";
+        host = ($("fbHost").value.trim()||FIRESTORE).replace(/\/+$/,""),
+        email = $("fbEmail").value.trim(), pass = $("fbPass").value;
+  if(!pid){ if(!quiet) say("fbStatus","Enter the project ID first",0); return {ok:false}; }
+  put("nz-admin-fb", {pid, key, host, email});
+  say("fbStatus","Loading…",0);
   try{
+    if(email && pass) idToken = await signIn(key, email, pass);
     let docs = [], pageToken = "";
     do{
-      const url = `${host}/v1/projects/${pid}/databases/(default)/documents/rsvps?pageSize=300`
-                + (key?`&key=${key}`:"") + (pageToken?`&pageToken=${pageToken}`:"");
-      const r = await fetch(url);
-      if(!r.ok) throw new Error("HTTP "+r.status);
+      const url = host+"/v1/projects/"+encodeURIComponent(pid)+"/databases/(default)/documents/rsvps?pageSize=300"
+                + (key?"&key="+encodeURIComponent(key):"") + (pageToken?"&pageToken="+encodeURIComponent(pageToken):"");
+      const r = await fetch(url, idToken ? {headers:{Authorization:"Bearer "+idToken}} : undefined);
+      if(!r.ok) throw new Error(r.status===401||r.status===403 ? "LOCKED" : "HTTP "+r.status);
       const j = await r.json();
       docs = docs.concat(j.documents||[]);
       pageToken = j.nextPageToken||"";
     }while(pageToken);
 
-    lastRows = docs.map(d=>{
-      const f = d.fields||{};
-      return { guest:un(f.guest)||"(unnamed)", note:un(f.note), updatedAt:un(f.updatedAt), events:un(f.events)||{} };
-    }).sort((a,b)=>a.guest.localeCompare(b.guest));
-    renderReplies();
-    $("fbStatus").textContent = `✓ ${lastRows.length} repl${lastRows.length===1?"y":"ies"}`;
-    $("csvBtn").style.display = lastRows.length? "inline-block":"none";
-  }catch(e){
-    $("fbStatus").textContent = "could not load — check project ID, API key, rules and internet ("+e.message+")";
-  }
-};
-function cellFor(evs,key){
-  const ev = evs[key];
-  if(!ev || ev.reply==="pending" || !ev.reply) return "—";
-  if(ev.reply==="decline") return "✗ declined";
-  const p=[]; if(ev.ladies) p.push(ev.ladies+"L"); if(ev.gents) p.push(ev.gents+"G");
-  return "✓ "+(p.join(" + ")||"accepted");
-}
-function renderReplies(){
-  const tot = EVENTS.map(e=>{
-    let acc=0, dec=0, ladies=0, gents=0;
-    lastRows.forEach(r=>{
-      const ev=r.events[e.key]; if(!ev) return;
-      if(ev.reply==="accept"){ acc++; ladies+=ev.ladies||0; gents+=ev.gents||0; }
-      else if(ev.reply==="decline") dec++;
+    let matched = 0, loose = 0;
+    docs.map(fromDoc).forEach(d=>{
+      if(!d.reply) return;
+      const g = guests.find(x=>x.id===d.id);
+      if(g){
+        matched++;
+        if(!g.reply || ts(d.reply.at)>=ts(g.reply.at)){ g.reply = d.reply; g.sent = true; }
+      }else{
+        loose++;
+        if(!others[d.id] || ts(d.reply.at)>=ts(others[d.id].at)) others[d.id] = Object.assign({name:d.name}, d.reply);
+      }
     });
-    return `<tr><td>${e.label}</td><td class="num">${acc}</td><td class="num">${dec}</td><td class="num"><b>${ladies}</b></td><td class="num"><b>${gents}</b></td><td class="num"><b>${ladies+gents}</b></td></tr>`;
-  }).join("");
-  $("totals").innerHTML = `<table>
-    <tr><th>Event</th><th class="num">Accepted</th><th class="num">Declined</th><th class="num">Ladies</th><th class="num">Gents</th><th class="num">Total coming</th></tr>${tot}</table>`;
-
-  $("replies").innerHTML = `<table>
-    <tr><th>Guest</th>${EVENTS.map(e=>`<th>${e.label.split(" — ")[0]}</th>`).join("")}<th>Note</th><th>Updated</th></tr>
-    ${lastRows.map(r=>`<tr>
-      <td>${r.guest.replace(/</g,"&lt;")}</td>
-      ${EVENTS.map(e=>`<td>${cellFor(r.events,e.key)}</td>`).join("")}
-      <td style="max-width:220px">${(r.note||"").replace(/</g,"&lt;")}</td>
-      <td>${r.updatedAt? new Date(r.updatedAt).toLocaleString():""}</td>
-    </tr>`).join("")}</table>`;
+    persist(); render();
+    say("fbStatus", "✓ "+plural(matched+loose,"reply","replies")+" loaded — "+matched+" matched to your list"
+      + (loose ? ", "+loose+" under Other replies" : ""), 0);
+    return {ok:true, matched, loose};
+  }catch(e){
+    say("fbStatus", e.message==="SIGNIN" ? "Wrong admin email or password."
+      : e.message==="LOCKED" ? "The guest book is private — enter the admin email and password, then press Load replies."
+      : "Could not load — check the project ID, API key and your internet ("+e.message+")", 0);
+    return {ok:false, error:e.message};
+  }
 }
-$("csvBtn").onclick = ()=>{
-  const head = ["Guest",...EVENTS.map(e=>e.label),"Note","Updated"];
-  const lines = [head.join(",")].concat(lastRows.map(r=>{
-    const cells = [r.guest, ...EVENTS.map(e=>cellFor(r.events,e.key)), (r.note||"").replace(/[\n,]/g," "), r.updatedAt];
-    return cells.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(",");
-  }));
-  const a=document.createElement("a");
-  a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));
-  a.download="rsvp-replies.csv"; a.click(); URL.revokeObjectURL(a.href);
-};
+$("loadReplies").addEventListener("click", ()=>loadReplies(false));
+
+/* On opening: pick up the guest-book settings from index.html if they are not saved here yet,
+   then fetch the latest replies. */
+async function startOnline(){
+  if(!$("fbPid").value.trim()){
+    try{
+      const r = await fetch("index.html", {cache:"no-store"}); if(!r.ok) return;
+      const t = await r.text();
+      const pid = (t.match(/projectId:\s*"([^"]*)"/)||[])[1], key = (t.match(/apiKey:\s*"([^"]*)"/)||[])[1];
+      if(!pid) return;
+      $("fbPid").value = pid; if(key) $("fbKey").value = key;
+    }catch(e){ return; }
+  }
+  await loadReplies(true);
+}
+
+showForm(); render();
+const ready = startOnline();      // a promise, so tests can wait for the first load
 </script>
 </body>
 </html>

@@ -466,8 +466,15 @@ h2.sect{
   background:transparent;padding:14px 16px;font-family:var(--serif);font-style:italic;
   font-size:15.5px;color:var(--ink);outline:none;
 }
-.notewrap textarea:focus{border-color:var(--gold)}
-.notewrap textarea::placeholder{color:#A08B5F}
+.notewrap textarea:focus,.namewrap input:focus{border-color:var(--gold)}
+.notewrap textarea::placeholder,.namewrap input::placeholder{color:#A08B5F}
+.namewrap{margin-top:26px}
+.namewrap input{
+  width:100%;border:1px solid var(--gold-line);border-radius:10px;background:transparent;
+  padding:13px 16px;font-family:var(--serif);font-size:16px;color:var(--ink);outline:none;
+}
+.rsvp-err{font-style:italic;text-align:center;color:#A0321A;font-size:15px;margin-top:16px}
+.rsvp-err:empty{display:none}
 .sendrow{text-align:center;margin-top:26px}
 .replied{font-style:italic;text-align:center;color:var(--gold-soft);font-size:15px;margin-top:14px;display:none}
 .replied.show{display:block}
@@ -854,10 +861,14 @@ footer{padding:70px 0 90px;text-align:center}
       <h2 class="sect" style="margin-top:4px">Will you join us?</h2>
       <div class="forwhom" id="guestRsvp">For our beloved family &amp; friends</div>
     </div>
+    <div class="namewrap" id="nameWrap" hidden>
+      <input type="text" id="guestNameIn" maxlength="80" autocomplete="name" placeholder="Your name" aria-label="Your name">
+    </div>
     <div id="rsvpBlocks"></div>
     <div class="notewrap">
-      <textarea id="note" placeholder="A note for the family (optional)"></textarea>
+      <textarea id="note" maxlength="500" placeholder="A note for the family (optional)"></textarea>
     </div>
+    <p class="rsvp-err" id="rsvpErr" role="alert"></p>
     <div class="sendrow">
       <button class="btn primary" id="sendBtn">Send Reply</button>
     </div>
@@ -873,7 +884,7 @@ footer{padding:70px 0 90px;text-align:center}
   <div class="foot-kufi">نعيم و زهراء</div>
   <div class="foot-names">Naeem &amp; Zahra</div>
   <p class="foot-jzk">JazakAllah Khair</p>
-  <div class="foot-dates">13 · 15 · 17 · 20 March 2027 — Karachi</div>
+  <div class="foot-dates" id="footDates">13 · 15 · 17 · 20 March 2027 — Karachi</div>
 </footer>
 
 </div><!-- /.page -->
@@ -892,6 +903,8 @@ footer{padding:70px 0 90px;text-align:center}
 const CONFIG = {
   couple: "Naeem & Zahra",
   city: "Karachi",
+  // Footer line. The page builds it from the events each guest is invited to;
+  // this text is only the fallback (e.g. if the events ever span two months).
   hashtagLine: "13 · 15 · 17 · 20 March 2027 — Karachi",
 
   // WhatsApp number that receives RSVPs — country code, no '+'
@@ -934,7 +947,7 @@ const CONFIG = {
     {
       key:"reet",  name:"Reet ni Majlis",
       dateShort:"SAT, 13 MAR", whenText:"Sat, 13 Mar at 8:30 PM",
-      hijri:"6 Shawwal al-Mukarram 1449 H",
+      hijri:"6 Shawwal al-Mukarram 1448 H",
       venue:"Ezzi Hall, Burhani Jamat Khana, Karachi",
       mapQuery:"Husami Masjid & Burhani Jamaat Khana Karachi",
       start:"2027-03-13T20:30:00+05:00", end:"2027-03-13T23:00:00+05:00",
@@ -943,7 +956,7 @@ const CONFIG = {
     {
       key:"majlis", name:"Majlis",
       dateShort:"MON, 15 MAR", whenText:"Mon, 15 Mar at 8:30 PM",
-      hijri:"8 Shawwal al-Mukarram 1449 H",
+      hijri:"8 Shawwal al-Mukarram 1448 H",
       venue:"Shabbirabad, Block A, Karachi",
       mapQuery:"Umme Kulsoom Jamat Khana Karachi",
       start:"2027-03-15T20:30:00+05:00", end:"2027-03-15T23:00:00+05:00",
@@ -952,7 +965,7 @@ const CONFIG = {
     {
       key:"rukhsati", name:"Rukhsati",
       dateShort:"WED, 17 MAR", whenText:"Wed, 17 Mar at 8:30 PM",
-      hijri:"10 Shawwal al-Mukarram 1449 H",
+      hijri:"10 Shawwal al-Mukarram 1448 H",
       venue:"Muhammadi Hall, Burhani Jamat Khana, Karachi",
       mapQuery:"Husami Masjid & Burhani Jamaat Khana Karachi",
       start:"2027-03-17T20:30:00+05:00", end:"2027-03-17T23:00:00+05:00",
@@ -961,7 +974,7 @@ const CONFIG = {
     {
       key:"valima", name:"Valima",
       dateShort:"SAT, 20 MAR", whenText:"Sat, 20 Mar at 8:30 PM",
-      hijri:"13 Shawwal al-Mukarram 1449 H",
+      hijri:"13 Shawwal al-Mukarram 1448 H",
       venue:"Shabbirabad, Block A, Karachi",
       mapQuery:"Umme Kulsoom Jamat Khana Karachi",
       start:"2027-03-20T20:30:00+05:00", end:"2027-03-20T23:00:00+05:00",
@@ -972,17 +985,19 @@ const CONFIG = {
 
 /* ============================================================
    Guest personalisation
-   Links carry ?i=<base64url JSON>  { n:"Guest Name", c:[[ladies,gents]x4] }
+   Links carry ?i=<base64url JSON>  { n:"Guest Name", c:[[ladies,gents]x4], k:"guest id" }
    or simple params                 ?g=Guest+Name&c=2-1,2-1,5-4,5-4
    A pair of 0-0 (or "x") hides that event for this guest.
+   The id (k) is made by admin.html; it ties a reply back to the right row of the guest list.
    ============================================================ */
 function parseGuest(){
   const p = new URLSearchParams(location.search);
-  let name=null, counts=null;
+  let name=null, counts=null, id=null;
   if(p.get("i")){
     try{
       const j = JSON.parse(decodeURIComponent(escape(atob(p.get("i").replace(/-/g,"+").replace(/_/g,"/")))));
       name = j.n || null; counts = j.c || null;
+      if(typeof j.k==="string" && /^[A-Za-z0-9]{4,40}$/.test(j.k)) id = j.k;
     }catch(e){}
   }
   if(!name && p.get("g")) name = p.get("g");
@@ -994,7 +1009,7 @@ function parseGuest(){
       const m = s.split("-").map(x=>parseInt(x,10)||0); return [m[0]||0, m[1]||0];
     });
   }
-  return {name, counts};
+  return {name, counts, id};
 }
 const GUEST = parseGuest();
 const invitedEvents = CONFIG.events.map((ev,idx)=>{
@@ -1025,6 +1040,18 @@ if(GUEST.name){
   $("#guestGreet").textContent = GUEST.name;
   $("#guestRsvp").textContent = "For " + GUEST.name;
   document.title = CONFIG.couple + " | Invitation for " + GUEST.name;
+}
+
+/* footer dates — only the days this guest is invited to */
+{
+  const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const ym = [...new Set(invitedEvents.map(ev=>ev.start.slice(0,7)))];
+  let line = CONFIG.hashtagLine;
+  if(ym.length===1){
+    const days = invitedEvents.map(ev=>+ev.start.slice(8,10));
+    line = days.join(" · ") + " " + MONTHS[+ym[0].slice(5,7)-1] + " " + ym[0].slice(0,4) + " — " + CONFIG.city;
+  }
+  $("#footDates").textContent = line;
 }
 
 /* salaams — columns are optional */
@@ -1101,7 +1128,8 @@ $("#icsBtn").addEventListener("click", ()=>{
 $("#dirBtn").addEventListener("click", ()=> $("#details").scrollIntoView({behavior:"smooth"}));
 
 /* ============================================================ countdown */
-const target = new Date(CONFIG.events[0].start).getTime();
+// counts down to the first event this guest is invited to
+const target = new Date((invitedEvents[0] || CONFIG.events[0]).start).getTime();
 function tick(){
   let d = Math.max(0, target - Date.now());
   const days = Math.floor(d/864e5); d -= days*864e5;
@@ -1116,19 +1144,34 @@ function tick(){
 tick(); setInterval(tick,1000);
 
 /* ============================================================ RSVP */
-const storeKey = "rsvp-naeem-zahra-" + (GUEST.name||"general");
+const storeKey = "rsvp-naeem-zahra-" + (GUEST.id||GUEST.name||"general");
 let state = {};
 try{ state = JSON.parse(localStorage.getItem(storeKey)) || {}; }catch(e){}
 if(!state.events) state.events = {};
 invitedEvents.forEach(ev=>{
-  if(!state.events[ev.key]) state.events[ev.key] = {
-    reply:null,
-    ladies: ev.ladies!==null ? ev.ladies : 2,
-    gents:  ev.gents !==null ? ev.gents  : 2,
-  };
+  const st = state.events[ev.key] || (state.events[ev.key] = {reply:null});
+  const dl = ev.ladies!==null ? ev.ladies : 2, dg = ev.gents!==null ? ev.gents : 2;
+  // keep remembered numbers inside what this link allows (the invitation may have been updated)
+  st.ladies = Number.isInteger(st.ladies) ? Math.min(Math.max(st.ladies,0), maxFor(ev,"ladies")) : dl;
+  st.gents  = Number.isInteger(st.gents)  ? Math.min(Math.max(st.gents,0),  maxFor(ev,"gents"))  : dg;
+  if(st.ladies+st.gents===0){ st.ladies = dl; st.gents = dg; }
 });
 
 function maxFor(ev,kind){ if(ev.sau) return 15; return ev[kind]!==null ? ev[kind] : 10; }
+
+/* who is replying, and the reference that ties the reply to the guest list */
+function randomId(){
+  const A = "abcdefghjkmnpqrstuvwxyz23456789", r = new Uint32Array(8);
+  crypto.getRandomValues(r);
+  return Array.from(r, x=>A[x % A.length]).join("");
+}
+function replyName(){ return GUEST.name || state.name || "Guest"; }
+function replyRef(){
+  if(GUEST.id) return GUEST.id;
+  if(GUEST.name) return "";                       // personal link without an id — matched by name
+  if(!state.openId){ state.openId = "open-" + randomId(); persist(); }
+  return state.openId;                            // open link: one reference per device
+}
 
 function renderRsvp(){
   $("#rsvpBlocks").innerHTML = invitedEvents.map(ev=>{
@@ -1172,7 +1215,9 @@ function renderRsvp(){
         const ev = invitedEvents.find(e=>e.key===key);
         const st = state.events[key];
         const mx = maxFor(ev,kind);
-        st[kind] = Math.min(mx, Math.max(0, st[kind]+dir));
+        const next = Math.min(mx, Math.max(0, st[kind]+dir));
+        if(st.ladies + st.gents - st[kind] + next < 1) return;   // accepting means at least one person
+        st[kind] = next;
         persist(); renderRsvp();
       });
     });
@@ -1184,7 +1229,7 @@ function rowHTML(ev,kind,label,st){
   <div class="crow">
     <span class="who">${label} <small>${ev.sau ? "(whole house)" : "(up to "+mx+")"}</small></span>
     <span class="stepper">
-      <button data-kind="${kind}" data-dir="-1" ${st[kind]<=0?"disabled":""}>−</button>
+      <button data-kind="${kind}" data-dir="-1" ${st[kind]<=0 || st.ladies+st.gents<=1?"disabled":""}>−</button>
       <span class="n">${st[kind]}</span>
       <button data-kind="${kind}" data-dir="1" ${st[kind]>=mx?"disabled":""}>+</button>
     </span>
@@ -1194,6 +1239,10 @@ function persist(){ try{ localStorage.setItem(storeKey, JSON.stringify(state)); 
 renderRsvp();
 if(state.sent){ $("#repliedMsg").classList.add("show"); $("#sendBtn").textContent = "Update Reply"; }
 if(state.note) $("#note").value = state.note;
+if(!GUEST.name){                                  // open link — ask who is replying
+  $("#nameWrap").hidden = false;
+  if(state.name) $("#guestNameIn").value = state.name;
+}
 
 function replySummary(){
   const lines = invitedEvents.map(ev=>{
@@ -1214,6 +1263,7 @@ function replySummary(){
 const FB = CONFIG.firebase || {};
 const fbEnabled = () => !!FB.projectId;
 function fbDocId(){
+  const ref = replyRef(); if(ref) return ref;
   const p = new URLSearchParams(location.search);
   if(p.get("i")) return p.get("i").slice(0,140).replace(/[^A-Za-z0-9_-]/g,"");
   return ((GUEST.name||"guest").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"guest");
@@ -1231,7 +1281,7 @@ function fbBody(){
     });
   });
   return {fields:{
-    guest: fbS(GUEST.name||"Guest"),
+    guest: fbS(replyName()),
     note: fbS(state.note||""),
     updatedAt: {timestampValue:new Date().toISOString()},
     events: fbM(evs),
@@ -1245,20 +1295,23 @@ async function fbSave(){
 }
 
 function waMessage(){
+  const ref = replyRef();
   return `Afzalus Salam 🌙
-RSVP — ${GUEST.name || "Guest"}
+RSVP — ${replyName()}
 Wedding of ${CONFIG.couple}
 
 ${replySummary()}` + (state.note? `
 
-Note: ${state.note}`:"");
+Note: ${state.note}`:"") + (ref? `
+
+Ref: ${ref}`:"");
 }
 function logToSheet(){
   if(!CONFIG.sheetEndpoint) return;
   try{
     fetch(CONFIG.sheetEndpoint,{method:"POST",mode:"no-cors",
       headers:{"Content-Type":"text/plain"},
-      body: JSON.stringify({guest:GUEST.name||"Guest", when:new Date().toISOString(),
+      body: JSON.stringify({guest:replyName(), when:new Date().toISOString(),
         replies:state.events, note:state.note})});
   }catch(e){}
 }
@@ -1271,7 +1324,18 @@ function markSent(msgText){
 }
 
 $("#sendBtn").addEventListener("click", async ()=>{
-  state.note = $("#note").value.trim(); persist();
+  state.note = $("#note").value.trim();
+  if(!GUEST.name) state.name = $("#guestNameIn").value.trim().replace(/\s+/g," ");
+  persist();
+  const err = $("#rsvpErr"); err.textContent = "";
+  if(!GUEST.name && !state.name){
+    err.textContent = "Please enter your name, so the family knows who is replying.";
+    $("#guestNameIn").focus(); return;
+  }
+  if(!invitedEvents.some(ev=>state.events[ev.key].reply)){
+    err.textContent = "Please accept or decline at least one event before sending.";
+    return;
+  }
   logToSheet();
 
   if(fbEnabled()){

@@ -1,0 +1,458 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>RUNNING</title>
+<!-- Driven by tests/run_e2e.py. The left frame is the host using the guest manager,
+     the right frame is a guest's phone opening the invitation. -->
+<iframe id="a" style="width:1000px;height:900px"></iframe>
+<iframe id="b" style="width:390px;height:844px"></iframe>
+<pre id="out"></pre>
+<script>
+"use strict";
+const origin = location.origin, A = document.getElementById("a"), B = document.getElementById("b");
+const results = [], opened = [];
+let group = "", tick = 0;
+
+/* ---------- reporting ---------- */
+function check(name, ok, detail){
+  results.push({group, name, ok: !!ok, detail: ok ? "" : String(detail===undefined ? "" : detail).slice(0,900)});
+}
+function eq(name, got, want){
+  check(name, JSON.stringify(got)===JSON.stringify(want), "got " + JSON.stringify(got) + "\n      wanted " + JSON.stringify(want));
+}
+async function section(title, fn){
+  group = title;
+  try{ await fn(); }catch(e){ check("this part ran to the end", false, (e && e.stack) || e); }
+}
+
+/* ---------- driving the pages ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const flat = el => el ? el.textContent.replace(/\s+/g," ").trim() : "";
+const load = (frame, src) => new Promise(res => { frame.onload = () => res(frame.contentWindow); frame.src = src; });
+const stamp = url => url + (url.includes("?") ? "&" : "?") + "t=" + (++tick);
+function setVal(el, v){
+  el.value = v;
+  el.dispatchEvent(new Event("input", {bubbles:true}));
+  el.dispatchEvent(new Event("change", {bubbles:true}));
+}
+const waText = url => decodeURIComponent(url.split("text=")[1]);
+function b64url(str){ return btoa(unescape(encodeURIComponent(str))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+function payload(link){
+  const i = new URL(link).searchParams.get("i");
+  return JSON.parse(decodeURIComponent(escape(atob(i.replace(/-/g,"+").replace(/_/g,"/")))));
+}
+const daysTo = iso => Math.floor((Date.parse(iso) - Date.now()) / 864e5);
+
+/* the host */
+async function openAdmin(firebase){
+  const w = await load(A, stamp((firebase ? "/fb" : "") + "/admin.html"));
+  await w.eval("ready");
+  w.open = u => { opened.push(u); return null; };
+  return w;
+}
+const el = (w, id) => w.document.getElementById(id);
+const rows = w => [...w.document.querySelectorAll("#glist .g")];
+const nameOf = r => flat(r.querySelector(".g-name"));
+const rowOf = (w, name) => rows(w).find(r => nameOf(r)===name);
+const act = (w, name, a) => rowOf(w, name).querySelector('[data-a="'+a+'"]').click();
+const guestsOf = w => JSON.parse(w.localStorage.getItem("nz-guests") || "[]");
+const guest = (w, name) => guestsOf(w).find(g => g.n===name);
+const linkOf = (w, name) => w.linkFor(w.eval("guests").find(g => g.n===name));
+const pills = (w, name) => [...rowOf(w, name).querySelectorAll(".g-reply .ev")].map(flat);
+const filterLabels = w => [...w.document.querySelectorAll("#filterChips .chip")].map(flat);
+function addGuest(w, names, tier, scope){
+  w.document.querySelector('#tierChips [data-tier="'+tier+'"]').click();
+  w.document.querySelector('#scopeChips [data-scope="'+scope+'"]').click();
+  el(w,"gname").value = names;
+  el(w,"addBtn").click();
+}
+function addCustom(w, name, perEvent){
+  w.document.querySelector('#tierChips [data-tier="2-2"]').click();
+  w.document.querySelector('#scopeChips [data-scope="custom"]').click();
+  perEvent.forEach((p,i) => {
+    el(w,"e"+i).checked = !!p;
+    if(p){ el(w,"l"+i).value = p[0]; el(w,"g"+i).value = p[1]; }
+  });
+  el(w,"gname").value = name;
+  el(w,"addBtn").click();
+}
+function paste(w, text){
+  el(w,"pasteBox").value = text;
+  el(w,"pasteBtn").click();
+  return flat(el(w,"pasteMsg"));
+}
+const edSet = (w, name, key, v) =>
+  rowOf(w, name).querySelector('.ed-row[data-ev="'+key+'"] [data-a="ed-set"][data-v="'+v+'"]').click();
+const pick = t => ({inv:t.inv, sau:t.sau, invL:t.invL, invG:t.invG, yes:t.yes, no:t.no, wait:t.wait, l:t.l, g:t.g});
+
+/* the guest */
+async function openGuest(url){
+  const w = await load(B, stamp(url + (url.includes("?") ? "&" : "?") + "noanim"));
+  await sleep(50);
+  w.open = u => { opened.push(u); return null; };
+  return w;
+}
+const block = (w, key) => w.document.querySelector('.rblock[data-ev="'+key+'"]');
+const choose = (w, key, what) => block(w, key).querySelector("."+what).click();
+function step(w, key, kind, dir){
+  const b = block(w, key).querySelector('.stepper button[data-kind="'+kind+'"][data-dir="'+dir+'"]');
+  if(b && !b.disabled) b.click();
+}
+const num = (w, key, kind) =>
+  +block(w, key).querySelector('.stepper button[data-kind="'+kind+'"]').parentElement.querySelector(".n").textContent;
+const cardNames = w => [...w.document.querySelectorAll(".ecard .ename")].map(flat);
+const cardChips = w => [...w.document.querySelectorAll(".ecard .echip .v")].map(flat);
+async function send(w){
+  el(w,"sendBtn").click();
+  for(let i=0; i<60; i++){ await sleep(100); if(flat(el(w,"sendBtn"))!=="Sending…") break; }
+}
+const mockDocs = async () => (await fetch("/__mock/docs")).json();
+function simplify(doc){
+  const f = doc.fields, out = {guest:f.guest.stringValue}, evs = f.events.mapValue.fields;
+  ["reet","majlis","rukhsati","valima"].forEach(k => {
+    if(evs[k]){ const v = evs[k].mapValue.fields; out[k] = [v.reply.stringValue, +v.ladies.integerValue, +v.gents.integerValue]; }
+  });
+  return out;
+}
+
+/* made-up guests */
+const N1 = "Fatima bai Abbasali bhai Ratlamwala";        // couple, not invited to Reet
+const N2 = "Mustafa bhai Saifuddin bhai Lokhandwala";    // whole house
+const N3 = "Husain bhai Qutbuddin bhai Rangwala";        // whole house
+const N4 = "Sakina bai Taher bhai Badri";                // whole house
+const N5 = "Zainab bai Ali Asgar bhai Hamid";            // one lady, Valima only
+const N6 = "حسين بھائي برهان الدين بھائي";                 // 2 + 2, all four, Arabic script
+const N7 = 'Dr. Aliasgar "Ali" bhai, Karachi';           // different numbers per event
+const N8 = "Yusuf bhai Burhanuddin bhai Poonawala";      // replies on the open link
+const N9 = "Maria bai Shabbir bhai Kapadia";             // replies on the open link, another phone
+
+(async () => {
+  let w, gw, msg, res, link, WA1, WA_OPEN;
+
+  await section("1. Building the guest list", async () => {
+    w = await openAdmin();
+    check("a new manager starts empty", flat(el(w,"glist")).includes("No guests yet"));
+    el(w,"addBtn").click();
+    check("adding without a name is refused", flat(el(w,"addFlash")).includes("Enter a name"));
+    addGuest(w, N1, "1-1", "0111");
+    eq("a couple who are not invited to Reet is added", guestsOf(w).map(g => g.c), [[[0,0],[1,1],[1,1],[1,1]]]);
+    check("every guest gets their own reference", /^[a-z0-9]{8}$/.test(guestsOf(w)[0].id), guestsOf(w)[0].id);
+    eq("the row says what they are invited to", flat(rowOf(w,N1).querySelector(".g-inv")),
+       "Reet: —; Majlis: 1L · 1G; Rukhsati: 1L · 1G; Valima: 1L · 1G");
+    addGuest(w, N2+"\n"+N3+"\n   \n"+N4, "sau", "1111");
+    eq("three names pasted together make three guests, in order", rows(w).slice(0,3).map(nameOf), [N2,N3,N4]);
+    eq("whole-house guests are shown as Sau", flat(rowOf(w,N2).querySelector(".g-inv")), "Sau — whole house — all events");
+    addGuest(w, N3.toLowerCase(), "sau", "1111");
+    eq("the same guest is not added twice", rows(w).length, 4);
+    addGuest(w, N5, "1-0", "0001");
+    eq("one lady, Valima only", guest(w,N5).c, [[0,0],[0,0],[0,0],[1,0]]);
+    addGuest(w, N6, "2-2", "1111");
+    addCustom(w, N7, [null,[3,2],[3,2],[4,4]]);
+    eq("different numbers for different events", guest(w,N7).c, [[0,0],[3,2],[3,2],[4,4]]);
+    addCustom(w, "Nobody", [null,null,null,null]);
+    check("a guest with no events is refused", !guest(w,"Nobody") && flat(el(w,"addFlash")).includes("at least one event"));
+    el(w,"gname").value = "";
+    w = await openAdmin();
+    eq("the list of seven is still there after closing and reopening", rows(w).length, 7);
+  });
+
+  await section("2. Sending the invitations", async () => {
+    const g1 = guest(w,N1); link = linkOf(w,N1);
+    check("the link points at this site", link.startsWith(origin+"/?i="), link);
+    eq("the link carries the name, the numbers and the reference", payload(link), {n:N1, c:g1.c, k:g1.id});
+    eq("a name in Arabic script survives in the link", payload(linkOf(w,N6)).n, N6);
+    check("links stay a sensible length", linkOf(w,N7).length < 400, linkOf(w,N7).length);
+    opened.length = 0; act(w,N1,"wa");
+    check("the WhatsApp button opens WhatsApp to choose a contact", opened.length===1 && opened[0].startsWith("https://wa.me/?text="), opened[0]);
+    const invite = waText(opened[0]);
+    check("the message greets the guest by name and includes their link",
+          invite.includes("Assalam-o-Alaikum "+N1) && invite.includes(link), invite);
+    check("the row is marked sent", flat(rowOf(w,N1).querySelector('[data-a="toggle"]'))==="✓ sent" && guest(w,N1).sent===true);
+    act(w,N2,"link"); await sleep(50);
+    eq("Copy link shows the link on the page too", flat(el(w,"lastLink")), linkOf(w,N2));
+    check("copying a link alone does not mark it sent", guest(w,N2).sent===false);
+    act(w,N3,"msg"); await sleep(50);
+    check("Copy msg marks the guest as sent", guest(w,N3).sent===true);
+    act(w,N3,"toggle");
+    check("the sent mark can be undone by tapping it", guest(w,N3).sent===false);
+    eq("the filter buttons count correctly", filterLabels(w), ["All (7)","Not sent (6)","Waiting for reply (1)","Replied (0)"]);
+    setVal(el(w,"base"), "naeem-zahra.vercel.app");
+    check("a site address typed in is used for the links", linkOf(w,N1).startsWith("https://naeem-zahra.vercel.app/?i="), linkOf(w,N1));
+    setVal(el(w,"base"), "");
+  });
+
+  await section("3. What each guest sees", async () => {
+    gw = await openGuest(link);
+    let d = gw.document;
+    eq("their name is on the opening page and in the greeting", [flat(el(gw,"guestGate")), flat(el(gw,"guestGreet"))], [N1,N1]);
+    eq("only the events they are invited to are listed", cardNames(gw), ["Majlis","Rukhsati","Valima"]);
+    eq("each event shows how many are invited", cardChips(gw), ["1 lady · 1 gent","1 lady · 1 gent","1 lady · 1 gent"]);
+    const pageText = d.querySelector(".page").textContent;
+    check("nothing on their page mentions Reet or the 13th", !/Reet|13 Mar|13 ·/i.test(pageText), (pageText.match(/.{30}(Reet|13 Mar|13 ·).{30}/i)||[])[0]);
+    eq("the footer lists only their dates", flat(el(gw,"footDates")), "15 · 17 · 20 March 2027 — Karachi");
+    eq("the countdown runs to their first event", +flat(el(gw,"cd-d")), daysTo("2027-03-15T20:30:00+05:00"));
+    eq("the Hijri dates are in 1448 H", [...d.querySelectorAll(".tl-item .hijri")].map(flat),
+       ["8 Shawwal al-Mukarram 1448 H","10 Shawwal al-Mukarram 1448 H","13 Shawwal al-Mukarram 1448 H"]);
+    const links = [...d.querySelectorAll(".tl-item")][0].querySelectorAll(".links a");
+    check("View on map searches for the venue", decodeURIComponent(links[0].href).includes("query=Umme Kulsoom Jamat Khana Karachi"), links[0].href);
+    check("Add to Google Calendar is 8:30 PM Karachi time", links[1].href.includes("dates=20270315T153000Z/20270315T180000Z"), links[1].href);
+    check("a personal invitation does not ask for a name", el(gw,"nameWrap").hidden);
+
+    gw = await openGuest(linkOf(w,N6));
+    eq("a name in Arabic script shows correctly", flat(el(gw,"guestGate")), N6);
+    eq("a guest invited to everything sees all four dates", flat(el(gw,"footDates")), "13 · 15 · 17 · 20 March 2027 — Karachi");
+    eq("…and a countdown to the first evening", +flat(el(gw,"cd-d")), daysTo("2027-03-13T20:30:00+05:00"));
+
+    gw = await openGuest(linkOf(w,N5));
+    eq("a Valima-only guest sees one event and one date", [cardNames(gw), flat(el(gw,"footDates"))], [["Valima"], "20 March 2027 — Karachi"]);
+    choose(gw,"valima","accept");
+    eq("a ladies-only invitation asks only about ladies", [...block(gw,"valima").querySelectorAll(".crow .who")].map(flat), ["Ladies (up to 1)"]);
+
+    gw = await openGuest(linkOf(w,N2));
+    eq("a whole-house guest sees Sau on every event", cardChips(gw), Array(4).fill("Sau · whole house"));
+
+    gw = await openGuest(linkOf(w,N7));
+    eq("different numbers show on the right events", [cardNames(gw), cardChips(gw)],
+       [["Majlis","Rukhsati","Valima"], ["3 ladies · 2 gents","3 ladies · 2 gents","4 ladies · 4 gents"]]);
+
+    gw = await openGuest(origin+"/");
+    eq("the open link greets family and friends with all four events", [flat(el(gw,"guestGate")), cardNames(gw).length], ["Our beloved family & friends", 4]);
+    check("the open link asks who is replying", !el(gw,"nameWrap").hidden);
+  });
+
+  await section("4. Replying by WhatsApp", async () => {
+    gw = await openGuest(link);
+    opened.length = 0; await send(gw);
+    check("an empty reply is not sent", opened.length===0 && flat(el(gw,"rsvpErr")).includes("at least one event"), flat(el(gw,"rsvpErr")));
+    choose(gw,"majlis","accept");
+    eq("accepting starts at the invited numbers", [num(gw,"majlis","ladies"), num(gw,"majlis","gents")], [1,1]);
+    step(gw,"majlis","ladies",1); step(gw,"majlis","ladies",1);
+    eq("numbers cannot go above the invitation", num(gw,"majlis","ladies"), 1);
+    step(gw,"majlis","ladies",-1); step(gw,"majlis","gents",-1);
+    eq("an acceptance always keeps at least one person", [num(gw,"majlis","ladies"), num(gw,"majlis","gents")], [0,1]);
+    choose(gw,"rukhsati","decline");
+    el(gw,"note").value = "Looking forward to it\nSee you there";
+    await send(gw);
+    check("the reply opens WhatsApp to the family's number", opened.length===1 && opened[0].startsWith("https://wa.me/923433023327?text="), opened[0]);
+    WA1 = waText(opened[0] || "text=");
+    eq("the message says exactly what they chose", WA1,
+       "Afzalus Salam 🌙\nRSVP — "+N1+"\nWedding of Naeem & Zahra\n\n"
+       + "• Majlis (MON, 15 MAR): Joyfully accept — 1 gent\n• Rukhsati (WED, 17 MAR): Regretfully decline\n• Valima (SAT, 20 MAR): —\n\n"
+       + "Note: Looking forward to it\nSee you there\n\nRef: "+guest(w,N1).id);
+    check("the page confirms and offers to update", flat(el(gw,"sendBtn"))==="Update Reply" && el(gw,"repliedMsg").classList.contains("show"));
+
+    gw = await openGuest(link);
+    check("the reply is remembered when they open the link again",
+          !!block(gw,"majlis").querySelector(".accept.on") && !!block(gw,"rukhsati").querySelector(".decline.on")
+          && el(gw,"note").value==="Looking forward to it\nSee you there" && flat(el(gw,"sendBtn"))==="Update Reply");
+
+    gw = await openGuest(origin+"/");
+    choose(gw,"valima","accept");
+    opened.length = 0; await send(gw);
+    check("the open link will not send without a name", opened.length===0 && flat(el(gw,"rsvpErr")).includes("your name"), flat(el(gw,"rsvpErr")));
+    el(gw,"guestNameIn").value = N8;
+    await send(gw);
+    WA_OPEN = waText(opened[0] || "text=");
+    check("an open-link reply carries the typed name and its own reference",
+          WA_OPEN.includes("RSVP — "+N8) && /\nRef: open-[a-z0-9]{8}$/.test(WA_OPEN)
+          && WA_OPEN.includes("• Valima (SAT, 20 MAR): Joyfully accept — 2 ladies, 2 gents"), WA_OPEN);
+  });
+
+  await section("5. Keeping track of replies", async () => {
+    w = await openAdmin();
+    msg = paste(w, WA1);
+    check("a pasted WhatsApp reply finds its guest by the reference", msg.includes("Recorded for "+N1), msg);
+    eq("the row shows the answer for each event", pills(w,N1), ["Majlis ✓ 1G","Rukhsati ✗","Valima ?"]);
+    check("…and says it is only partly answered", flat(rowOf(w,N1).querySelector(".g-reply")).includes("partly answered"));
+    eq("the guest's note is kept", guest(w,N1).reply.note, "Looking forward to it\nSee you there");
+
+    msg = paste(w, "[11/12/26, 15:04] Mustafa: Afzalus Salam 🌙\nRSVP — "+N2+"\nWedding of Naeem & Zahra\n\n"
+      + "• Reet ni Majlis (SAT, 13 MAR): Joyfully accept — 1 lady, 2 gents\n• Majlis (MON, 15 MAR): Joyfully accept — 3 ladies, 4 gents\n"
+      + "• Rukhsati (WED, 17 MAR): Joyfully accept — 5 ladies, 6 gents\n• Valima (SAT, 20 MAR): Joyfully accept — 7 ladies, 8 gents");
+    eq("a reply without a reference is matched by name, event by event", guest(w,N2).reply.events,
+       {reet:{r:"accept",l:1,g:2}, majlis:{r:"accept",l:3,g:4}, rukhsati:{r:"accept",l:5,g:6}, valima:{r:"accept",l:7,g:8}});
+    check("a guest who has replied counts as sent", guest(w,N2).sent===true);
+
+    msg = paste(w, WA_OPEN);
+    check("an open-link reply is listed under Other replies",
+          msg.includes("Other replies") && !el(w,"othersPanel").hidden && flat(el(w,"others")).includes(N8), msg);
+    eq("the filter buttons follow", filterLabels(w), ["All (7)","Not sent (5)","Waiting for reply (0)","Replied (2)"]);
+
+    const h = w.headcount();
+    eq("headcount for Reet",     pick(h[0]), {inv:4, sau:3, invL:2, invG:2, yes:1, no:0, wait:3, l:1, g:2});
+    eq("headcount for Majlis",   pick(h[1]), {inv:6, sau:3, invL:6, invG:5, yes:2, no:0, wait:4, l:3, g:5});
+    eq("headcount for Rukhsati", pick(h[2]), {inv:6, sau:3, invL:6, invG:5, yes:1, no:1, wait:4, l:5, g:6});
+    eq("headcount for Valima (includes the open-link reply)", pick(h[3]), {inv:7, sau:3, invL:8, invG:7, yes:2, no:0, wait:6, l:9, g:10});
+    const card = w.document.querySelector('#totals .hc[data-ev="valima"]');
+    eq("the Valima headcount card shows the total, ladies and gents",
+       [flat(card.querySelector(".hc-n")), flat(card.querySelector(".hc-lg"))], ["19 coming", "9 ladies · 10 gents"]);
+
+    msg = paste(w, "Salaam, we will all come inshaAllah");
+    check("a message that is not an RSVP is refused", msg.includes("does not look like"), msg);
+
+    msg = paste(w, "Afzalus Salam 🌙\nRSVP — "+N5+"\nWedding of Naeem & Zahra\n\n"
+      + "• Majlis (MON, 15 MAR): Joyfully accept — 2 ladies\n• Valima (SAT, 20 MAR): Joyfully accept — 3 ladies");
+    const flag = flat(rowOf(w,N5).querySelector(".flag"));
+    check("a reply for more people or events than invited is flagged",
+          flag.includes("Majlis: replied but not invited") && flag.includes("Valima: more than invited") && msg.includes("check:"), flag+" | "+msg);
+
+    act(w,N5,"reply");
+    rowOf(w,N5).querySelector('[data-a="ed-clear"]').click();
+    check("a reply can be cleared", guest(w,N5).reply===null && !rowOf(w,N5).querySelector(".flag"));
+
+    msg = paste(w, "RSVP — Someone Unknown\n• Valima (SAT, 20 MAR): Regretfully decline");
+    check("a reply from a name that is not in the list is still recorded", msg.includes("not in your guest list") && flat(el(w,"others")).includes("Someone Unknown"), msg);
+
+    addGuest(w, "Ali bhai", "1-1", "1111"); addGuest(w, "Ali bhai", "2-2", "1111");
+    msg = paste(w, "RSVP — Ali bhai\n• Valima (SAT, 20 MAR): Regretfully decline");
+    check("two guests with the same name are never guessed between", msg.includes("2 guests are called"), msg);
+    act(w,"Ali bhai","del");
+    check("removing a guest asks first", rows(w).length===9 && flat(rowOf(w,"Ali bhai").querySelector('[data-a="del"]'))==="Remove?");
+    act(w,"Ali bhai","del");
+    eq("…and removes on the second tap", rows(w).length, 8);
+    act(w,"Ali bhai","del"); act(w,"Ali bhai","del");
+
+    act(w,N3,"reply");
+    check("Set reply opens a small form on the row", !!rowOf(w,N3).querySelector(".editor"));
+    edSet(w,N3,"reet","accept");
+    rowOf(w,N3).querySelector('[data-a="ed-save"]').click();
+    check("a hand-entered acceptance needs a number", !!rowOf(w,N3).querySelector(".editor")
+          && flat(rowOf(w,N3).querySelector('[data-role="ed-msg"]')).includes("how many"));
+    setVal(rowOf(w,N3).querySelector('.ed-row[data-ev="reet"] input[data-k="l"]'), 2);
+    edSet(w,N3,"majlis","decline");
+    setVal(rowOf(w,N3).querySelector('.editor input[data-k="note"]'), "Told us on the phone");
+    rowOf(w,N3).querySelector('[data-a="ed-save"]').click();
+    eq("a reply given by phone can be entered by hand", [guest(w,N3).reply.events, guest(w,N3).reply.note, pills(w,N3)],
+       [{reet:{r:"accept",l:2,g:0}, majlis:{r:"decline",l:0,g:0}}, "Told us on the phone", ["Reet ✓ 2L","Majlis ✗","Rukhsati ?","Valima ?"]]);
+
+    setVal(el(w,"search"), "sakina");
+    eq("search finds a guest by part of the name", rows(w).map(nameOf), [N4]);
+    setVal(el(w,"search"), "");
+    w.document.querySelector('#filterChips [data-f="replied"]').click();
+    eq("the Replied filter shows only guests who answered", rows(w).map(nameOf), [N2,N3,N1]);
+    w.document.querySelector('#filterChips [data-f="all"]').click();
+  });
+
+  await section("6. Changing a guest after the link was sent", async () => {
+    const oldLink = linkOf(w,N1), id = guest(w,N1).id;
+    guest(w,N1).sent || act(w,N1,"toggle");
+    act(w,N1,"edit");
+    check("Edit loads the guest into the form", flat(el(w,"formTitle"))==="Edit guest" && el(w,"gname").value===N1
+          && el(w,"custTable").style.display==="table" && !el(w,"e0").checked && el(w,"e1").checked && el(w,"l1").value==="1");
+    el(w,"cancelEdit").click();
+    check("Cancel leaves the guest as they were", flat(el(w,"formTitle"))==="Add a guest" && linkOf(w,N1)===oldLink);
+    act(w,N1,"edit");
+    setVal(el(w,"l1"), 2);
+    el(w,"addBtn").click();
+    eq("the change is saved on the same guest", [guest(w,N1).c, guest(w,N1).id], [[[0,0],[2,1],[1,1],[1,1]], id]);
+    check("the guest goes back to not sent, because their link changed",
+          guest(w,N1).sent===false && linkOf(w,N1)!==oldLink && flat(el(w,"addFlash")).includes("send it to them again"), flat(el(w,"addFlash")));
+    check("their earlier reply is kept", !!guest(w,N1).reply && guest(w,N1).reply.events.majlis.r==="accept");
+    check("the form goes back to adding", flat(el(w,"formTitle"))==="Add a guest" && el(w,"cancelEdit").hidden && rows(w).length===7);
+    gw = await openGuest(linkOf(w,N1));
+    eq("the new link shows the new numbers", cardChips(gw)[0], "2 ladies · 1 gent");
+    check("…and their phone still remembers what they answered",
+          !!block(gw,"majlis").querySelector(".accept.on") && flat(el(gw,"sendBtn"))==="Update Reply");
+  });
+
+  await section("7. Backup, restore and spreadsheet", async () => {
+    const before = JSON.stringify(guestsOf(w)), othersBefore = w.localStorage.getItem("nz-other-replies");
+    const backup = w.backupText(), csv = w.csvText();
+    const nOthers = Object.keys(JSON.parse(othersBefore)).length;
+    check("the spreadsheet has one row per guest and per outside reply, and opens properly in Excel",
+          csv.charCodeAt(0)===0xFEFF && csv.split("\r\n").length===1+7+nOthers, csv.split("\r\n").length);
+    check("a name with commas and quotes stays in one cell", csv.includes('"Dr. Aliasgar ""Ali"" bhai, Karachi"'));
+    const row2 = csv.split("\r\n").find(l => l.startsWith('"'+N2+'"')) || "";
+    check("the spreadsheet has each guest's answers and numbers", row2.includes('"Sau","Sau","coming","7","8"') && row2.includes('"replied"'), row2);
+
+    ["nz-guests","nz-other-replies","nz-last-backup"].forEach(k => w.localStorage.removeItem(k));
+    w = await openAdmin();
+    eq("(browser data wiped) the list is empty", rows(w).length, 0);
+    res = w.restoreFromText(backup);
+    check("Restore backup brings back every guest, sent mark and reply",
+          res.ok && res.added===7 && JSON.stringify(guestsOf(w))===before && w.localStorage.getItem("nz-other-replies")===othersBefore, res.msg);
+    res = w.restoreFromText(backup);
+    check("restoring the same backup twice adds nothing", res.ok && res.added===0 && res.updated===0 && rows(w).length===7, res.msg);
+    res = w.restoreFromText("this is not a backup");
+    check("a wrong file is refused and changes nothing", !res.ok && rows(w).length===7, res.msg);
+
+    w.localStorage.setItem("nz-guests", JSON.stringify([{n:"Old Entry", c:[[2,2],[2,2],[2,2],[2,2]], sent:true}]));
+    w = await openAdmin(); const firstId = guestsOf(w)[0].id;
+    w = await openAdmin();
+    check("a list saved by the earlier manager still opens and keeps its new references",
+          rows(w).length===1 && /^[a-z0-9]{8}$/.test(firstId) && guestsOf(w)[0].id===firstId && guestsOf(w)[0].sent===true, firstId);
+    w.localStorage.setItem("nz-guests", before);
+  });
+
+  await section("8. Online guest book (Firebase)", async () => {
+    await fetch("/__mock/reset");
+    Object.keys(localStorage).filter(k => k.startsWith("rsvp-naeem-zahra-")).forEach(k => localStorage.removeItem(k));
+    w = await openAdmin(true);
+    eq("the manager picks up the guest-book settings from the invitation page", [el(w,"fbPid").value, el(w,"fbKey").value], ["test-project","test-key"]);
+    const id = guest(w,N1).id, fbLink = linkOf(w,N1);
+    gw = await openGuest(fbLink);
+    choose(gw,"majlis","accept"); choose(gw,"rukhsati","accept"); choose(gw,"valima","decline");
+    opened.length = 0; await send(gw);
+    check("the reply saves without opening WhatsApp", opened.length===0 && flat(el(gw,"repliedMsg")).includes("Your reply has been received"), flat(el(gw,"repliedMsg")));
+    let docs = await mockDocs();
+    check("it is stored under the guest's reference", Object.keys(docs).length===1 && !!docs[id], Object.keys(docs));
+    eq("…with their name, answers and numbers", simplify(docs[id] || {fields:{guest:{},events:{mapValue:{fields:{}}}}}),
+       {guest:N1, majlis:["accept",2,1], rukhsati:["accept",1,1], valima:["decline",0,0]});
+    choose(gw,"valima","accept"); await send(gw);
+    docs = await mockDocs();
+    check("changing the reply updates the same record", Object.keys(docs).length===1 && simplify(docs[id]).valima[0]==="accept", Object.keys(docs));
+
+    gw = await openGuest(origin+"/fb/");
+    el(gw,"guestNameIn").value = N8; choose(gw,"valima","accept"); await send(gw);
+    localStorage.removeItem("rsvp-naeem-zahra-general");                    // …a different phone
+    gw = await openGuest(origin+"/fb/");
+    el(gw,"guestNameIn").value = N9; choose(gw,"reet","decline"); await send(gw);
+    docs = await mockDocs();
+    const openIds = Object.keys(docs).filter(k => k.startsWith("open-"));
+    eq("two people replying on the open link do not overwrite each other",
+       openIds.map(k => docs[k].fields.guest.stringValue).sort(), [N9,N8].sort());
+
+    await fetch("/__mock/set?fail=1");
+    gw = await openGuest(linkOf(w,N6));
+    choose(gw,"reet","accept"); opened.length = 0; await send(gw);
+    check("if the guest book cannot be reached, the reply goes by WhatsApp instead",
+          opened.length===1 && opened[0].startsWith("https://wa.me/923433023327?text=") && waText(opened[0]).includes("Ref: "+guest(w,N6).id), opened[0]);
+    await fetch("/__mock/set?fail=0");
+
+    w = await openAdmin(true);
+    eq("on opening, the manager loads the replies onto the right row", pills(w,N1), ["Majlis ✓ 2L · 1G","Rukhsati ✓ 1L · 1G","Valima ✓ 1L · 1G"]);
+    check("…marked as an online reply", flat(rowOf(w,N1).querySelector(".g-reply")).includes("online"));
+    check("open-link replies appear under Other replies", flat(el(w,"others")).includes(N8) && flat(el(w,"others")).includes(N9));
+    res = await w.loadReplies(false);
+    eq("Load replies reads every page of results", [res.ok, res.matched, res.loose], [true,1,2]);
+
+    await fetch("/__mock/set?private=1");
+    res = await w.loadReplies(false);
+    check("a private guest book asks for the admin sign-in", !res.ok && flat(el(w,"fbStatus")).includes("private"), flat(el(w,"fbStatus")));
+    setVal(el(w,"fbEmail"), "admin@example.com"); setVal(el(w,"fbPass"), "wrong-password");
+    res = await w.loadReplies(false);
+    check("a wrong password is reported plainly", !res.ok && flat(el(w,"fbStatus")).includes("Wrong admin email or password"), flat(el(w,"fbStatus")));
+    setVal(el(w,"fbPass"), "correct-horse");
+    res = await w.loadReplies(false);
+    check("with the right sign-in the replies load", res.ok && res.matched===1, flat(el(w,"fbStatus")));
+    check("the password is never saved in the browser", !JSON.stringify(w.localStorage).includes("correct-horse"));
+    await fetch("/__mock/reset");
+  });
+
+  await section("9. Older links and odd cases", async () => {
+    gw = await openGuest(origin+"/?i="+b64url(JSON.stringify({n:"Old Link Guest", c:[[1,1],[1,1],[1,1],[1,1]]})));
+    choose(gw,"reet","accept"); opened.length = 0; await send(gw);
+    const text = waText(opened[0] || "text=");
+    check("a link made before references existed still works", opened.length===1 && text.includes("RSVP — Old Link Guest") && !text.includes("Ref:"), text);
+    gw = await openGuest(origin+"/?g=Simple+Guest&c=2-1,x,s,0-1");
+    eq("the short link format still works", [flat(el(gw,"guestGate")), cardNames(gw), cardChips(gw)],
+       ["Simple Guest", ["Reet ni Majlis","Rukhsati","Valima"], ["2 ladies · 1 gent","Sau · whole house","1 gent"]]);
+    gw = await openGuest(origin+"/?i=this-is-not-a-real-link");
+    check("a damaged link falls back to the open invitation", flat(el(gw,"guestGate"))==="Our beloved family & friends" && cardNames(gw).length===4);
+    gw = await openGuest(origin+"/?i="+b64url(JSON.stringify({n:"Nothing", c:[[0,0],[0,0],[0,0],[0,0]]})));
+    check("a link with no events does not break the page", flat(el(gw,"footDates")).includes("March 2027") && cardNames(gw).length===0 && /^\d+$/.test(flat(el(gw,"cd-d"))));
+  });
+
+  document.getElementById("out").textContent = JSON.stringify({checks: results});
+  document.title = "DONE";
+})();
+</script>
