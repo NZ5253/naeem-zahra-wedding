@@ -28,7 +28,7 @@ built as a single static page — no framework, no build step, free to host.
 
 ## Before sharing — edit `CONFIG` at the top of the `<script>` in `index.html`
 
-- `whatsapp`: the number that receives RSVPs — set to `923433023327`.
+- `whatsapp`: the number that receives RSVPs — set to `4917643277891`.
 - `events[*].start/end`, `time`, `whenText`: all events are set to 8:30 PM (confirmed); edit here if a time ever changes.
 - `events[*].hijri`: the Hijri dates are 6, 8, 10 and 13 Shawwal al-Mukarram 1448 H (Misri calendar) — confirm with the family.
 - `venue` / `mapQuery`: check the Google-Maps search text opens the right place.

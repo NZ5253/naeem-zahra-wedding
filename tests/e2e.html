@@ -232,10 +232,13 @@ const N9 = "Maria bai Shabbir bhai Kapadia";             // replies on the open 
     choose(gw,"rukhsati","decline");
     el(gw,"note").value = "Looking forward to it\nSee you there";
     await send(gw);
-    check("the reply opens WhatsApp to the family's number", opened.length===1 && opened[0].startsWith("https://wa.me/923433023327?text="), opened[0]);
+    const WANUM = gw.eval("CONFIG.whatsapp");
+    check("the reply opens WhatsApp to the family's number", /^\d{10,15}$/.test(WANUM) && opened.length===1 && opened[0].startsWith("https://wa.me/"+WANUM+"?text="), opened[0]);
     WA1 = waText(opened[0] || "text=");
+    check("WhatsApp texts carry no emoji (WhatsApp's link page garbles them)",
+          !/\p{Extended_Pictographic}/u.test(WA1) && !/\p{Extended_Pictographic}/u.test(decodeURIComponent(el(gw,"waDirect").href)), WA1);
     eq("the message says exactly what they chose", WA1,
-       "Afzalus Salam 🌙\nRSVP — "+N1+"\nWedding of Naeem & Zahra\n\n"
+       "Afzalus Salam\nRSVP — "+N1+"\nWedding of Naeem & Zahra\n\n"
        + "• Majlis (MON, 15 MAR): Joyfully accept — 1 gent\n• Rukhsati (WED, 17 MAR): Regretfully decline\n• Valima (SAT, 20 MAR): —\n\n"
        + "Note: Looking forward to it\nSee you there\n\nRef: "+guest(w,N1).id);
     check("the page confirms and offers to update", flat(el(gw,"sendBtn"))==="Update Reply" && el(gw,"repliedMsg").classList.contains("show"));
@@ -289,7 +292,7 @@ const N9 = "Maria bai Shabbir bhai Kapadia";             // replies on the open 
     msg = paste(w, "Salaam, we will all come inshaAllah");
     check("a message that is not an RSVP is refused", msg.includes("does not look like"), msg);
 
-    msg = paste(w, "Afzalus Salam 🌙\nRSVP — "+N5+"\nWedding of Naeem & Zahra\n\n"
+    msg = paste(w, "Afzalus Salam\nRSVP — "+N5+"\nWedding of Naeem & Zahra\n\n"
       + "• Majlis (MON, 15 MAR): Joyfully accept — 2 ladies\n• Valima (SAT, 20 MAR): Joyfully accept — 3 ladies");
     const flag = flat(rowOf(w,N5).querySelector(".flag"));
     check("a reply for more people or events than invited is flagged",
@@ -415,7 +418,7 @@ const N9 = "Maria bai Shabbir bhai Kapadia";             // replies on the open 
     gw = await openGuest(linkOf(w,N6));
     choose(gw,"reet","accept"); opened.length = 0; await send(gw);
     check("if the guest book cannot be reached, the reply goes by WhatsApp instead",
-          opened.length===1 && opened[0].startsWith("https://wa.me/923433023327?text=") && waText(opened[0]).includes("Ref: "+guest(w,N6).id), opened[0]);
+          opened.length===1 && opened[0].startsWith("https://wa.me/"+gw.eval("CONFIG.whatsapp")+"?text=") && waText(opened[0]).includes("Ref: "+guest(w,N6).id), opened[0]);
     await fetch("/__mock/set?fail=0");
 
     w = await openAdmin(true);

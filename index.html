@@ -908,7 +908,7 @@ const CONFIG = {
   hashtagLine: "13 · 15 · 17 · 20 March 2027 — Karachi",
 
   // WhatsApp number that receives RSVPs — country code, no '+'
-  whatsapp: "923433023327",
+  whatsapp: "4917643277891",
 
   /* Firebase guest book (recommended) — RSVPs save to Cloud Firestore.
      Create a free project and fill these two values (see README.md → "Firebase guest book").
@@ -1294,9 +1294,10 @@ async function fbSave(){
   if(!r.ok) throw new Error("firestore "+r.status);
 }
 
+/* No emoji in WhatsApp texts: wa.me's redirect turns them into "\uFFFD" marks. */
 function waMessage(){
   const ref = replyRef();
-  return `Afzalus Salam 🌙
+  return `Afzalus Salam
 RSVP — ${replyName()}
 Wedding of ${CONFIG.couple}
 
@@ -1359,7 +1360,7 @@ $("#sendBtn").addEventListener("click", async ()=>{
   window.open("https://wa.me/"+CONFIG.whatsapp+"?text="+encodeURIComponent(waMessage()),"_blank");
 });
 $("#waDirect").href = "https://wa.me/"+CONFIG.whatsapp+"?text="+
-  encodeURIComponent("Afzalus Salam — regarding the wedding of "+CONFIG.couple+" 🌙");
+  encodeURIComponent("Afzalus Salam — regarding the wedding of "+CONFIG.couple);
 
 /* ============================================================ music + open */
 const bgm = $("#bgm"), musicBtn = $("#musicBtn");
