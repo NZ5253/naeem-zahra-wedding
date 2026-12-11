@@ -87,6 +87,9 @@ One record per guest, so an updated reply overwrites the old one. The free (Spar
 far more than a wedding needs. Set it up **before** sending invitations, because replies sent
 by WhatsApp earlier are not in the database (you can still paste those in).
 
+**Already set up for this card:** Firebase project `naeem-zahra-wedding` (free Spark plan, database stored
+in Europe, `eur3`), and its ID and web key are in `CONFIG.firebase`. The steps below are how it was done.
+
 1. Go to <https://console.firebase.google.com> → **Add project** (Analytics not needed).
 2. **Build → Firestore Database → Create database** → production mode → pick a nearby
    location (e.g. `asia-south1`).
