@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guest Manager — Naeem &amp; Zahra</title>
+<meta name="color-scheme" content="only light">
+<style>
+:root{color-scheme:only light;--parchment:#EFE4CB;--card:#F8F1DE;--ink:#4A3519;--rust:#8A3A16;--gold:#A67C1F;--goldline:#C2A35C}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Georgia,serif;background:var(--parchment);color:var(--ink);padding:34px 16px 80px}
+.wrap{max-width:860px;margin:0 auto}
+h1{color:var(--rust);font-size:24px;margin:26px 0 2px}
+h1:first-child{margin-top:0}
+p.sub{color:#6B5430;font-style:italic;margin-bottom:14px;font-size:14.5px}
+.panel{background:var(--card);border:1px solid var(--goldline);border-radius:12px;padding:20px;margin-bottom:16px}
+label{display:block;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:12px 0 4px}
+input[type=text],input[type=url]{width:100%;padding:10px 12px;border:1px solid var(--goldline);border-radius:8px;background:#FFFDF6;font-family:inherit;font-size:15px;color:var(--ink)}
+input[type=number]{width:64px;padding:9px;border:1px solid var(--goldline);border-radius:7px;background:#FFFDF6;text-align:center;font-size:15px;font-family:inherit}
+.addrow{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-top:4px}
+.addrow .f{flex:1;min-width:220px}
+.addrow .cnt{text-align:center}
+.addrow .cnt label{margin:0 0 4px}
+button{background:var(--rust);color:#F9EFDF;border:none;border-radius:999px;padding:11px 24px;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;font-family:inherit}
+button.ghost{background:transparent;color:var(--rust);border:1px solid var(--rust)}
+button.mini{padding:7px 14px;font-size:10px}
+button.wa{background:#1FA855}
+button:disabled{opacity:.5;cursor:default}
+.checkline{display:flex;align-items:center;gap:8px;font-size:13.5px;color:#6B5430;margin-top:14px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+th,td{padding:9px 6px;font-size:14px;text-align:left;border-bottom:1px solid rgba(166,124,31,.25);vertical-align:middle}
+th{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);border-bottom-color:var(--goldline)}
+td.num,th.num{text-align:center}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.sent{display:inline-block;background:#DCE9CC;color:#44622A;border-radius:999px;padding:3px 10px;font-size:11px;cursor:pointer;white-space:nowrap}
+.notsent{display:inline-block;background:#F1E6C8;color:#8A6D35;border-radius:999px;padding:3px 10px;font-size:11px;cursor:pointer;white-space:nowrap}
+.del{background:none;border:none;color:#A05A3A;font-size:16px;cursor:pointer;padding:4px}
+.copied{color:var(--rust);font-size:12px;margin-left:10px}
+.hint{font-size:12.5px;color:#6B5430;margin-top:10px;font-style:italic}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.chip{
+  background:#FFFDF6;border:1px solid var(--goldline);color:var(--ink);
+  border-radius:999px;padding:9px 16px;font-size:13px;cursor:pointer;
+  letter-spacing:.02em;text-transform:none;
+}
+.chip.on{background:var(--rust);border-color:var(--rust);color:#F9EFDF}
+.customrow{display:none;gap:18px;margin-top:10px;align-items:center;font-size:14px}
+.customrow.show{display:flex}
+.customrow input{margin-left:6px}
+.preview{margin-top:14px;font-size:14px;color:#6B5430;font-style:italic}
+.preview b{color:var(--rust);font-style:normal}
+#custTable td{border:none;padding:5px 6px}
+.linkbox{word-break:break-all;background:#FFFDF6;border:1px dashed var(--goldline);border-radius:8px;padding:8px 10px;font-size:12px;margin-top:8px;display:none}
+@media(max-width:620px){ .btns{flex-direction:column} th:nth-child(2),td:nth-child(2){display:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Guest Manager</h1>
+  <p class="sub">Type a name, tap how many &amp; which events, press Add — then tap WhatsApp on their row and choose the contact. Done.</p>
+
+  <div class="panel">
+    <label>Invitation site address (leave blank — it uses this site's own address once deployed)</label>
+    <input type="url" id="base" placeholder="e.g. https://naeem-zahra.vercel.app">
+    <label>Guest name</label>
+    <input type="text" id="gname" placeholder="e.g. Fatima bai Abbasali bhai Ratlamwala">
+
+    <label>How many? — tap one</label>
+    <div class="chips" id="tierChips">
+      <button class="chip" data-tier="sau"><b>Sau</b> — whole house</button>
+      <button class="chip" data-tier="1-0">1 lady</button>
+      <button class="chip" data-tier="0-1">1 gent</button>
+      <button class="chip" data-tier="1-1">Couple</button>
+      <button class="chip on" data-tier="2-2">2 ladies · 2 gents</button>
+      <button class="chip" data-tier="custom">Custom…</button>
+    </div>
+    <div class="customrow" id="tierCustom">
+      <span>Ladies<input type="number" min="0" id="gl" value="2"></span>
+      <span>Gents<input type="number" min="0" id="gg" value="2"></span>
+    </div>
+
+    <label>Which events?</label>
+    <div class="chips" id="scopeChips">
+      <button class="chip on" data-scope="1111">All four</button>
+      <button class="chip" data-scope="0111">Skip Reet</button>
+      <button class="chip" data-scope="0011">Rukhsati + Valima</button>
+      <button class="chip" data-scope="0001">Valima only</button>
+      <button class="chip" data-scope="custom">Custom per event…</button>
+    </div>
+    <table id="custTable" style="display:none">
+      <tr><th>Event</th><th class="num">Ladies</th><th class="num">Gents</th></tr>
+      <tr><td>Reet ni Majlis — Sat 13 Mar</td><td class="num"><input type="number" min="0" id="l0" value="2"></td><td class="num"><input type="number" min="0" id="g0" value="2"></td></tr>
+      <tr><td>Majlis — Mon 15 Mar</td><td class="num"><input type="number" min="0" id="l1" value="2"></td><td class="num"><input type="number" min="0" id="g1" value="2"></td></tr>
+      <tr><td>Rukhsati — Wed 17 Mar</td><td class="num"><input type="number" min="0" id="l2" value="2"></td><td class="num"><input type="number" min="0" id="g2" value="2"></td></tr>
+      <tr><td>Valima — Sat 20 Mar</td><td class="num"><input type="number" min="0" id="l3" value="2"></td><td class="num"><input type="number" min="0" id="g3" value="2"></td></tr>
+    </table>
+
+    <p class="preview" id="preview"></p>
+    <div style="margin-top:12px"><button id="addBtn">Add to list</button></div>
+    <p class="hint"><b>Sau</b> means the whole household is invited — no number limits on their reply.
+    Otherwise guests can lower their numbers when replying, but never go above what you set here.</p>
+  </div>
+
+  <div class="panel">
+    <table id="glist">
+      <tr><th>Guest</th><th>Invited</th><th>Send</th><th></th></tr>
+    </table>
+    <div style="margin-top:14px">
+      <button class="ghost mini" id="csvGuests">Download guest list (CSV)</button>
+      <span class="copied" id="flash"></span>
+    </div>
+    <div class="linkbox" id="lastLink"></div>
+  </div>
+
+  <h1>Replies (Firebase guest book)</h1>
+  <p class="sub">Shows every RSVP saved to Firestore, with headcount totals per event. Needs the Firebase setup from README.md.</p>
+  <div class="panel">
+    <label>Firebase project ID</label>
+    <input type="text" id="fbPid" placeholder="e.g. naeem-zahra-wedding">
+    <label>Web API key</label>
+    <input type="text" id="fbKey" placeholder="AIza...">
+    <label>API host (leave as is)</label>
+    <input type="text" id="fbHost" value="https://firestore.googleapis.com">
+
+    <div style="margin-top:14px">
+      <button id="loadReplies">Load Replies</button>
+      <button class="ghost" id="csvBtn" style="display:none">Download CSV</button>
+      <span class="copied" id="fbStatus"></span>
+    </div>
+    <div id="totals" style="margin-top:18px;overflow-x:auto"></div>
+    <div id="replies" style="margin-top:6px;overflow-x:auto"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const EVENTS = [
+  {key:"reet",     label:"Reet ni Majlis — Sat 13 Mar"},
+  {key:"majlis",   label:"Majlis — Mon 15 Mar"},
+  {key:"rukhsati", label:"Rukhsati — Wed 17 Mar"},
+  {key:"valima",   label:"Valima — Sat 20 Mar"},
+];
+
+/* ---------------- guest list ---------------- */
+let guests = [];
+try{ guests = JSON.parse(localStorage.getItem("nz-guests")||"[]"); }catch(e){}
+try{ const b = localStorage.getItem("nz-admin-base"); if(b) $("base").value = b; }catch(e){}
+
+function b64url(str){
+  return btoa(unescape(encodeURIComponent(str))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function baseUrl(){
+  const v = $("base").value.trim().replace(/\/+$/,"");
+  if(v) return v;
+  return location.origin + location.pathname.replace(/admin\.html.*/,"").replace(/\/+$/,"");
+}
+function linkFor(g){ return baseUrl() + "/?i=" + b64url(JSON.stringify({n:g.n, c:g.c})); }
+function msgFor(g){
+  return `Assalam-o-Alaikum ${g.n}
+
+The Handlawala family invites you to the wedding of Naeem & Zahra.
+
+To view your invitation and confirm your RSVP, please click the link:
+${linkFor(g)}
+
+JazakAllah Khair`;
+}
+function invitedSummary(g){
+  const same = g.c.every(p=>p[0]===g.c[0][0] && p[1]===g.c[0][1]);
+  const pair = p => p[0]===-1 ? "Sau" : (p[0]||0)+"L · "+(p[1]||0)+"G";
+  if(same) return (g.c[0][0]===-1 ? "Sau — whole house" : pair(g.c[0]))+" — all events";
+  return g.c.map((p,i)=>EVENTS[i].label.split(" — ")[0]+": "+((p[0]+p[1])?pair(p):"—")).join("; ");
+}
+function persist(){ localStorage.setItem("nz-guests", JSON.stringify(guests)); }
+function flash(t){ $("flash").textContent = "✓ "+t; setTimeout(()=>$("flash").textContent="",2200); }
+
+function render(){
+  const rows = guests.map((g,i)=>`
+    <tr>
+      <td><b>${g.n.replace(/</g,"&lt;")}</b></td>
+      <td style="font-size:12.5px">${invitedSummary(g)}</td>
+      <td><span class="btns">
+        <button class="mini wa" data-a="wa" data-i="${i}">WhatsApp</button>
+        <button class="mini ghost" data-a="link" data-i="${i}">Copy link</button>
+        <button class="mini ghost" data-a="msg" data-i="${i}">Copy msg</button>
+        <span class="${g.sent?"sent":"notsent"}" data-a="toggle" data-i="${i}">${g.sent?"✓ sent":"not sent"}</span>
+      </span></td>
+      <td><button class="del" data-a="del" data-i="${i}" title="remove">✕</button></td>
+    </tr>`).join("");
+  $("glist").innerHTML = `<tr><th>Guest</th><th>Invited</th><th>Send</th><th></th></tr>` +
+    (rows || `<tr><td colspan="4" style="color:#8A6D35;font-style:italic">No guests yet — add your first above.</td></tr>`);
+}
+$("glist").addEventListener("click", e=>{
+  const a = e.target.dataset.a; if(!a) return;
+  const i = +e.target.dataset.i; const g = guests[i];
+  if(a==="del"){ guests.splice(i,1); persist(); render(); return; }
+  if(a==="toggle"){ g.sent = !g.sent; persist(); render(); return; }
+  if(a==="wa"){
+    g.sent = true; persist(); render();
+    window.open("https://wa.me/?text="+encodeURIComponent(msgFor(g)), "_blank");
+    return;
+  }
+  if(a==="link"){ navigator.clipboard.writeText(linkFor(g)); $("lastLink").style.display="block"; $("lastLink").textContent=linkFor(g); flash("link copied"); }
+  if(a==="msg"){ g.sent = true; persist(); render(); navigator.clipboard.writeText(msgFor(g)); flash("message copied"); }
+});
+
+/* ---- how many / which events chips ---- */
+let tier = "2-2", scope = "1111";
+const EVNAMES = ["Reet","Majlis","Rukhsati","Valima"];
+function setChip(groupId, attr, val){
+  document.querySelectorAll("#"+groupId+" .chip").forEach(c=>c.classList.toggle("on", c.dataset[attr]===val));
+}
+function tierPair(){
+  if(tier==="sau") return [-1,-1];
+  if(tier==="custom") return [+$("gl").value||0, +$("gg").value||0];
+  const m = tier.split("-"); return [+m[0],+m[1]];
+}
+function currentC(){
+  if(scope==="custom") return [0,1,2,3].map(i=>[+$("l"+i).value||0, +$("g"+i).value||0]);
+  const p = tierPair();
+  return scope.split("").map(b=> b==="1" ? p.slice() : [0,0]);
+}
+function previewText(){
+  const p = tierPair();
+  const who = tier==="sau" ? "Sau — whole house"
+    : `${p[0]} lad${p[0]===1?"y":"ies"} · ${p[1]} gent${p[1]===1?"":"s"}`;
+  let evs;
+  if(scope==="custom") evs = "counts per event as set below";
+  else{
+    const inc = scope.split("").map((b,i)=>b==="1"?EVNAMES[i]:null).filter(Boolean);
+    evs = inc.length===4 ? "all four events" : inc.join(" + ");
+  }
+  $("preview").innerHTML = `This guest gets: <b>${who}</b> — <b>${evs}</b>`;
+}
+$("tierChips").addEventListener("click", e=>{
+  const c = e.target.closest(".chip"); if(!c) return;
+  tier = c.dataset.tier; setChip("tierChips","tier",tier);
+  $("tierCustom").classList.toggle("show", tier==="custom");
+  if(scope==="custom" && tier!=="sau"){
+    const p = tierPair();
+    for(let i=0;i<4;i++){ $("l"+i).value = p[0]; $("g"+i).value = p[1]; }
+  }
+  previewText();
+});
+$("scopeChips").addEventListener("click", e=>{
+  const c = e.target.closest(".chip"); if(!c) return;
+  scope = c.dataset.scope; setChip("scopeChips","scope",scope);
+  $("custTable").style.display = scope==="custom" ? "table" : "none";
+  if(scope==="custom"){
+    const p = tier==="sau" ? [2,2] : tierPair();
+    for(let i=0;i<4;i++){ $("l"+i).value = p[0]; $("g"+i).value = p[1]; }
+  }
+  previewText();
+});
+["gl","gg"].forEach(id=>$(id).addEventListener("input", previewText));
+previewText();
+
+$("addBtn").addEventListener("click", ()=>{
+  const n = $("gname").value.trim();
+  if(!n){ flash("enter a name first"); return; }
+  localStorage.setItem("nz-admin-base", $("base").value.trim());
+  const c = currentC();
+  if(!c.some(p=>p[0]>0 || p[1]>0 || p[0]===-1)){ flash("no events / counts selected"); return; }
+  guests.unshift({n, c, sent:false});
+  persist(); render();
+  $("gname").value=""; $("gname").focus();
+});
+$("gname").addEventListener("keydown", e=>{ if(e.key==="Enter") $("addBtn").click(); });
+
+$("csvGuests").addEventListener("click", ()=>{
+  const head = ["Guest", ...EVENTS.map(e=>e.label+" (L)"), ...EVENTS.map(e=>e.label+" (G)"), "Sent", "Link"];
+  const lines = [head.join(",")].concat(guests.map(g=>{
+    const cells = [g.n, ...g.c.map(p=>p[0]), ...g.c.map(p=>p[1]), g.sent?"yes":"no", linkFor(g)];
+    return cells.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(",");
+  }));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));
+  a.download = "guest-list.csv"; a.click(); URL.revokeObjectURL(a.href);
+});
+render();
+
+/* ---------------- Replies dashboard (Firestore) ---------------- */
+try{
+  const saved = JSON.parse(localStorage.getItem("nz-admin-fb")||"{}");
+  if(saved.pid) $("fbPid").value = saved.pid;
+  if(saved.key) $("fbKey").value = saved.key;
+  if(saved.host) $("fbHost").value = saved.host;
+}catch(e){}
+
+let lastRows = [];
+function un(f){
+  if(f==null) return "";
+  if("stringValue" in f) return f.stringValue;
+  if("integerValue" in f) return parseInt(f.integerValue,10);
+  if("timestampValue" in f) return f.timestampValue;
+  if("mapValue" in f){ const o={}; const ff=f.mapValue.fields||{}; for(const k in ff) o[k]=un(ff[k]); return o; }
+  return "";
+}
+$("loadReplies").onclick = async ()=>{
+  const pid = $("fbPid").value.trim(), key = $("fbKey").value.trim(),
+        host = ($("fbHost").value.trim()||"https://firestore.googleapis.com").replace(/\/+$/,"");
+  if(!pid){ $("fbStatus").textContent="enter the project ID"; return; }
+  localStorage.setItem("nz-admin-fb", JSON.stringify({pid, key, host}));
+  $("fbStatus").textContent = "loading…";
+  try{
+    let docs = [], pageToken = "";
+    do{
+      const url = `${host}/v1/projects/${pid}/databases/(default)/documents/rsvps?pageSize=300`
+                + (key?`&key=${key}`:"") + (pageToken?`&pageToken=${pageToken}`:"");
+      const r = await fetch(url);
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      const j = await r.json();
+      docs = docs.concat(j.documents||[]);
+      pageToken = j.nextPageToken||"";
+    }while(pageToken);
+
+    lastRows = docs.map(d=>{
+      const f = d.fields||{};
+      return { guest:un(f.guest)||"(unnamed)", note:un(f.note), updatedAt:un(f.updatedAt), events:un(f.events)||{} };
+    }).sort((a,b)=>a.guest.localeCompare(b.guest));
+    renderReplies();
+    $("fbStatus").textContent = `✓ ${lastRows.length} repl${lastRows.length===1?"y":"ies"}`;
+    $("csvBtn").style.display = lastRows.length? "inline-block":"none";
+  }catch(e){
+    $("fbStatus").textContent = "could not load — check project ID, API key, rules and internet ("+e.message+")";
+  }
+};
+function cellFor(evs,key){
+  const ev = evs[key];
+  if(!ev || ev.reply==="pending" || !ev.reply) return "—";
+  if(ev.reply==="decline") return "✗ declined";
+  const p=[]; if(ev.ladies) p.push(ev.ladies+"L"); if(ev.gents) p.push(ev.gents+"G");
+  return "✓ "+(p.join(" + ")||"accepted");
+}
+function renderReplies(){
+  const tot = EVENTS.map(e=>{
+    let acc=0, dec=0, ladies=0, gents=0;
+    lastRows.forEach(r=>{
+      const ev=r.events[e.key]; if(!ev) return;
+      if(ev.reply==="accept"){ acc++; ladies+=ev.ladies||0; gents+=ev.gents||0; }
+      else if(ev.reply==="decline") dec++;
+    });
+    return `<tr><td>${e.label}</td><td class="num">${acc}</td><td class="num">${dec}</td><td class="num"><b>${ladies}</b></td><td class="num"><b>${gents}</b></td><td class="num"><b>${ladies+gents}</b></td></tr>`;
+  }).join("");
+  $("totals").innerHTML = `<table>
+    <tr><th>Event</th><th class="num">Accepted</th><th class="num">Declined</th><th class="num">Ladies</th><th class="num">Gents</th><th class="num">Total coming</th></tr>${tot}</table>`;
+
+  $("replies").innerHTML = `<table>
+    <tr><th>Guest</th>${EVENTS.map(e=>`<th>${e.label.split(" — ")[0]}</th>`).join("")}<th>Note</th><th>Updated</th></tr>
+    ${lastRows.map(r=>`<tr>
+      <td>${r.guest.replace(/</g,"&lt;")}</td>
+      ${EVENTS.map(e=>`<td>${cellFor(r.events,e.key)}</td>`).join("")}
+      <td style="max-width:220px">${(r.note||"").replace(/</g,"&lt;")}</td>
+      <td>${r.updatedAt? new Date(r.updatedAt).toLocaleString():""}</td>
+    </tr>`).join("")}</table>`;
+}
+$("csvBtn").onclick = ()=>{
+  const head = ["Guest",...EVENTS.map(e=>e.label),"Note","Updated"];
+  const lines = [head.join(",")].concat(lastRows.map(r=>{
+    const cells = [r.guest, ...EVENTS.map(e=>cellFor(r.events,e.key)), (r.note||"").replace(/[\n,]/g," "), r.updatedAt];
+    return cells.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(",");
+  }));
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));
+  a.download="rsvp-replies.csv"; a.click(); URL.revokeObjectURL(a.href);
+};
+</script>
+</body>
+</html>
