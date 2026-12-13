@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="only light">
 <style>
-:root{color-scheme:only light;--parchment:#EFE4CB;--card:#F8F1DE;--ink:#4A3519;--rust:#8A3A16;--gold:#A67C1F;--goldline:#C2A35C}
+:root{color-scheme:only light;--parchment:#F6F2E8;--card:#FBF4E4;--ink:#2C2019;--rust:#760920;--gold:#7A5717;--goldline:#C6A366}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Georgia,serif;background:var(--parchment);color:var(--ink);padding:34px 16px 80px}
 .wrap{max-width:900px;margin:0 auto}
@@ -100,8 +100,8 @@ td.num,th.num{text-align:center}
   <div class="panel">
     <h2 id="formTitle">Add a guest</h2>
     <label for="base">Invitation site address (leave blank — it uses this site's own address once deployed)</label>
-    <input type="url" id="base" placeholder="e.g. https://naeem-zahra.vercel.app">
-    <div class="alert" id="baseWarn" hidden>You opened this page as a file on your computer. Type your site address above first, otherwise the links you send will not open.</div>
+    <input type="url" id="base" placeholder="e.g. https://naeem-zahra-wedding.vercel.app">
+    <div class="alert" id="baseWarn" hidden>This is a copy on your own computer. Links made here will not open for your guests, and this list stays here. Please use the guest manager on your site, or at least type your site address above first.</div>
 
     <label for="gname">Guest name — put one name per line to add several at once</label>
     <textarea id="gname" rows="2" placeholder="e.g. Fatima bai Abbas Ali bhai Ratlamwala"></textarea>
@@ -121,20 +121,8 @@ td.num,th.num{text-align:center}
     </div>
 
     <label>Which events?</label>
-    <div class="chips" id="scopeChips">
-      <button class="chip on" data-scope="1111">All four</button>
-      <button class="chip" data-scope="0111">Skip Reet</button>
-      <button class="chip" data-scope="0011">Rukhsati + Valima</button>
-      <button class="chip" data-scope="0001">Valima only</button>
-      <button class="chip" data-scope="custom">Custom per event…</button>
-    </div>
-    <table id="custTable" style="display:none">
-      <tr><th>Event</th><th class="num">Invited</th><th class="num">Ladies</th><th class="num">Gents</th></tr>
-      <tr><td>Reet ni Majlis — Sat 13 Mar</td><td class="num"><input type="checkbox" id="e0" checked></td><td class="num"><input type="number" min="0" id="l0" value="2"></td><td class="num"><input type="number" min="0" id="g0" value="2"></td></tr>
-      <tr><td>Majlis — Mon 15 Mar</td><td class="num"><input type="checkbox" id="e1" checked></td><td class="num"><input type="number" min="0" id="l1" value="2"></td><td class="num"><input type="number" min="0" id="g1" value="2"></td></tr>
-      <tr><td>Rukhsati — Wed 17 Mar</td><td class="num"><input type="checkbox" id="e2" checked></td><td class="num"><input type="number" min="0" id="l2" value="2"></td><td class="num"><input type="number" min="0" id="g2" value="2"></td></tr>
-      <tr><td>Valima — Sat 20 Mar</td><td class="num"><input type="checkbox" id="e3" checked></td><td class="num"><input type="number" min="0" id="l3" value="2"></td><td class="num"><input type="number" min="0" id="g3" value="2"></td></tr>
-    </table>
+    <div class="chips" id="scopeChips"></div>
+    <table id="custTable" style="display:none"></table>
 
     <p class="preview" id="preview"></p>
     <div class="row">
@@ -217,14 +205,18 @@ td.num,th.num{text-align:center}
 "use strict";
 const $ = id => document.getElementById(id);
 
-/* Must match CONFIG.events in index.html (same keys, names and order). */
+/* Must match CONFIG.events in index.html (same keys, names and order).
+   active:false switches an event off here; ladiesOnly:true means gents are not counted for it. */
 const EVENTS = [
-  {key:"reet",     name:"Reet ni Majlis", label:"Reet ni Majlis — Sat 13 Mar"},
-  {key:"majlis",   name:"Majlis",         label:"Majlis — Mon 15 Mar"},
+  {key:"reet",     name:"Reet ni Majlis", label:"Reet ni Majlis — Sat 13 Mar", active:false},
+  {key:"majlis",   name:"Majlis",         label:"Majlis (ladies) — Mon 15 Mar", ladiesOnly:true},
   {key:"rukhsati", name:"Rukhsati",       label:"Rukhsati — Wed 17 Mar"},
   {key:"valima",   name:"Valima",         label:"Valima — Sat 20 Mar"},
 ];
 const SHORT = ["Reet","Majlis","Rukhsati","Valima"];
+const LIVE = EVENTS.map((e,i)=>i).filter(i=>EVENTS[i].active!==false);            // the events in use
+const ALL = EVENTS.map(e=>e.active===false ? "0" : "1").join("");
+const WORDS = ["","one event","both events","all three events","all four events"];
 const FIRESTORE = "https://firestore.googleapis.com";
 const AUTH = "https://identitytoolkit.googleapis.com";
 
@@ -254,7 +246,9 @@ function newId(){
 /* ---------------- the guest list ----------------
    guest = { id, n, c:[[ladies,gents] x4]  (-1,-1 = sau), sent, sentAt,
              reply: null | { events:{key:{r:"accept"|"decline", l, g}}, note, at, via } }            */
-const invited = (c,i) => c[i][0]===-1 || c[i][0]+c[i][1] > 0;
+/* what an invitation gives for event i: nothing if the event is off, no gents if it is for ladies */
+const seats = (c,i) => EVENTS[i].active===false ? [0,0] : c[i][0]===-1 ? [-1,-1] : [c[i][0], EVENTS[i].ladiesOnly ? 0 : c[i][1]];
+const invited = (c,i) => { const p = seats(c,i); return p[0]===-1 || p[0]+p[1] > 0; };
 
 function tidyReply(r){
   if(!r || typeof r!=="object" || !r.events) return null;
@@ -292,9 +286,9 @@ function replyState(g){            // none | partial | full
 function flags(g){                 // replies that go beyond the invitation
   const out = []; if(!g.reply) return out;
   EVENTS.forEach((e,i)=>{
-    const v = g.reply.events[e.key]; if(!v || v.r!=="accept") return;
+    const v = g.reply.events[e.key], p = seats(g.c,i); if(!v || v.r!=="accept" || e.active===false) return;
     if(!invited(g.c,i)) out.push(e.name+": replied but not invited");
-    else if(g.c[i][0]!==-1 && (v.l>g.c[i][0] || v.g>g.c[i][1])) out.push(e.name+": more than invited");
+    else if(p[0]!==-1 && (v.l>p[0] || v.g>p[1])) out.push(e.name+": more than invited");
   });
   return out;
 }
@@ -303,6 +297,8 @@ function flags(g){                 // replies that go beyond the invitation
 function b64url(str){
   return btoa(unescape(encodeURIComponent(str))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 }
+/* a folder, this computer or the home network: not an address that guests can open */
+const atHome = host => /^$|^localhost$|^\[::1\]$|\.local$|^127\.|^10\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(host);
 function baseUrl(){
   let v = $("base").value.trim().replace(/\/+$/,"");
   if(v) return /^https?:\/\//i.test(v) ? v : "https://"+v;
@@ -322,11 +318,10 @@ JazakAllah Khair`;
 function pairText(l,g){ const p=[]; if(l) p.push(l+"L"); if(g) p.push(g+"G"); return p.join(" · "); }
 function invitedSummary(g){
   const one = p => p[0]===-1 ? "Sau" : pairText(p[0],p[1]);
-  const inc = g.c.map((p,i)=>invited(g.c,i));
-  const first = g.c[inc.indexOf(true)];
-  if(inc.every(Boolean) && g.c.every(p=>same(p,first)))
-    return (first[0]===-1 ? "Sau — whole house" : one(first)) + " — all events";
-  return g.c.map((p,i)=>SHORT[i]+": "+(inc[i]?one(p):"—")).join("; ");
+  const ps = LIVE.map(i=>seats(g.c,i));
+  if(LIVE.every(i=>invited(g.c,i)) && ps.every(p=>same(p,ps[0])))
+    return (ps[0][0]===-1 ? "Sau — whole house" : one(ps[0])) + " — all events";
+  return LIVE.map((i,n)=>SHORT[i]+": "+(invited(g.c,i)?one(ps[n]):"—")).join("; ");
 }
 function copyText(text){
   const box = $("lastLink"); box.style.display = "block"; box.textContent = text;
@@ -365,7 +360,7 @@ function replyHTML(g){
   if(!any) return `<span class="muted">${g.sent?"No reply yet":"Not sent yet"}</span>`;
   const pills = EVENTS.map((e,i)=>{
     const v = r.events[e.key];
-    return (invited(g.c,i) || v) ? eventPill(SHORT[i], v) : "";
+    return e.active!==false && (invited(g.c,i) || v) ? eventPill(SHORT[i], v) : "";
   }).join("");
   return pills + `<span class="muted">${st==="partial"?"partly answered · ":""}${esc(whenText(r))}</span>`
        + (r.note ? `<span class="muted">“${esc(r.note)}”</span>` : "");
@@ -373,7 +368,7 @@ function replyHTML(g){
 function editorHTML(g){
   const d = view.draft;
   const rows = EVENTS.map((e,i)=>{
-    if(!invited(g.c,i) && !d.events[e.key]) return "";
+    if(e.active===false || (!invited(g.c,i) && !d.events[e.key])) return "";
     const v = d.events[e.key] || {r:"", l:0, g:0};
     return `<div class="ed-row" data-ev="${e.key}">
       <div class="ed-name">${e.label}</div>
@@ -384,7 +379,7 @@ function editorHTML(g){
       </div>
       ${v.r==="accept" ? `<div class="ed-n">
         <span>Ladies<input type="number" min="0" max="99" value="${v.l}" data-k="l"></span>
-        <span>Gents<input type="number" min="0" max="99" value="${v.g}" data-k="g"></span>
+        ${e.ladiesOnly ? "" : `<span>Gents<input type="number" min="0" max="99" value="${v.g}" data-k="g"></span>`}
       </div>` : ""}
     </div>`;
   }).join("");
@@ -432,8 +427,8 @@ function headcount(){
   return EVENTS.map((e,i)=>{
     const t = {inv:0, invL:0, invG:0, sau:0, yes:0, no:0, wait:0, l:0, g:0};
     guests.forEach(x=>{
-      const isInv = invited(x.c,i), v = x.reply && x.reply.events[e.key];
-      if(isInv){ t.inv++; if(x.c[i][0]===-1) t.sau++; else{ t.invL+=x.c[i][0]; t.invG+=x.c[i][1]; } }
+      const isInv = invited(x.c,i), p = seats(x.c,i), v = x.reply && x.reply.events[e.key];
+      if(isInv){ t.inv++; if(p[0]===-1) t.sau++; else{ t.invL+=p[0]; t.invG+=p[1]; } }
       if(v && v.r==="accept"){ t.yes++; t.l+=v.l; t.g+=v.g; }
       else if(v && v.r==="decline"){ if(isInv) t.no++; }
       else if(isInv) t.wait++;
@@ -446,12 +441,14 @@ function headcount(){
   });
 }
 function renderTotals(){
-  $("totals").innerHTML = headcount().map((t,i)=>{
+  const all = headcount();
+  $("totals").innerHTML = LIVE.map(i=>{
+    const t = all[i];
     const upto = [pairText(t.invL,t.invG), t.sau ? plural(t.sau,"whole house","whole houses") : ""].filter(Boolean).join(" + ");
     return `<div class="hc" data-ev="${EVENTS[i].key}">
       <div class="hc-ev">${EVENTS[i].label}</div>
       <div class="hc-n"><b>${t.l+t.g}</b> coming</div>
-      <div class="hc-lg">${plural(t.l,"lady","ladies")} · ${plural(t.g,"gent","gents")}</div>
+      <div class="hc-lg">${plural(t.l,"lady","ladies")}${EVENTS[i].ladiesOnly && !t.g ? "" : " · "+plural(t.g,"gent","gents")}</div>
       <div class="hc-d">Households: ${t.yes} coming · ${t.no} not coming · ${t.wait} no answer yet</div>
       <div class="hc-d">Invited: ${plural(t.inv,"household","households")}${upto?` (up to ${upto})`:""}</div>
     </div>`;
@@ -467,7 +464,7 @@ function renderOthers(){
     return `<div class="g" data-id="${esc(id)}">
       <div>
         <div class="g-name">${esc(o.name)}</div>
-        <div class="g-reply">${EVENTS.map((e,i)=> o.events[e.key] ? eventPill(SHORT[i], o.events[e.key]) : "").join("")}
+        <div class="g-reply">${LIVE.map(i=> o.events[EVENTS[i].key] ? eventPill(SHORT[i], o.events[EVENTS[i].key]) : "").join("")}
           <span class="muted">${esc(whenText(o))}</span>${o.note ? `<span class="muted">“${esc(o.note)}”</span>` : ""}</div>
       </div>
       <div class="g-act"><button class="del${sure?" sure":""}" data-a="odel" title="Remove this reply">${sure?"Remove?":"✕"}</button></div>
@@ -523,8 +520,8 @@ $("glist").addEventListener("click", e=>{
     if(!v) delete d.events[key];
     else if(v==="decline") d.events[key] = {r:"decline", l:0, g:0};
     else{
-      const old = d.events[key], sau = g.c[i][0]===-1;
-      d.events[key] = (old && old.r==="accept") ? old : {r:"accept", l: sau?0:g.c[i][0], g: sau?0:g.c[i][1]};
+      const old = d.events[key], p = seats(g.c,i);
+      d.events[key] = (old && old.r==="accept") ? old : {r:"accept", l: Math.max(0,p[0]), g: Math.max(0,p[1])};
     }
     render(); return;
   }
@@ -557,7 +554,17 @@ $("others").addEventListener("click", e=>{
 });
 
 /* ---------------- add / edit form ---------------- */
-let tier = "2-2", scope = "1111";
+let tier = "2-2", scope = ALL;
+{
+  const chips = [[ALL, WORDS[LIVE.length][0].toUpperCase()+WORDS[LIVE.length].slice(1)]];
+  if(ALL[0]==="1") chips.push(["0111","Skip Reet"]);
+  chips.push(["0011","Rukhsati + Valima"],["0001","Valima only"],["custom","Custom per event…"]);
+  $("scopeChips").innerHTML = chips.map(([v,t])=>`<button class="chip" data-scope="${v}">${t}</button>`).join("");
+  $("custTable").innerHTML = `<tr><th>Event</th><th class="num">Invited</th><th class="num">Ladies</th><th class="num">Gents</th></tr>` + LIVE.map(i=>
+    `<tr><td>${EVENTS[i].label}</td><td class="num"><input type="checkbox" id="e${i}" checked></td>
+     <td class="num"><input type="number" min="0" id="l${i}" value="2"></td>
+     <td class="num"><input type="number" min="0" id="g${i}" value="2"${EVENTS[i].ladiesOnly?" hidden":""}></td></tr>`).join("");
+}
 function setChip(groupId, attr, val){
   document.querySelectorAll("#"+groupId+" .chip").forEach(c=>c.classList.toggle("on", c.dataset[attr]===val));
 }
@@ -567,14 +574,15 @@ function tierPair(){
   const m = tier.split("-"); return [+m[0],+m[1]];
 }
 function currentC(){
-  if(scope==="custom") return [0,1,2,3].map(i=>{
-    if(!$("e"+i).checked) return [0,0];
-    return tier==="sau" ? [-1,-1] : [int($("l"+i).value,0,99), int($("g"+i).value,0,99)];
-  });
   const p = tierPair();
-  return scope.split("").map(b=> b==="1" ? p.slice() : [0,0]);
+  return EVENTS.map((e,i)=>{
+    if(!LIVE.includes(i) || !(scope==="custom" ? $("e"+i).checked : scope[i]==="1")) return [0,0];
+    if(tier==="sau") return [-1,-1];
+    const q = scope==="custom" ? [int($("l"+i).value,0,99), int($("g"+i).value,0,99)] : p;
+    return [q[0], e.ladiesOnly ? 0 : q[1]];
+  });
 }
-function fillCustom(p){ for(let i=0;i<4;i++){ $("l"+i).value = p[0]; $("g"+i).value = p[1]; } }
+function fillCustom(p){ LIVE.forEach(i=>{ $("l"+i).value = p[0]; $("g"+i).value = p[1]; }); }
 function showForm(){
   setChip("tierChips","tier",tier); setChip("scopeChips","scope",scope);
   $("tierCustom").classList.toggle("show", tier==="custom");
@@ -586,13 +594,14 @@ function showForm(){
   let evs;
   if(scope==="custom") evs = tier==="sau" ? "the events ticked below" : "numbers per event as set below";
   else{
-    const inc = scope.split("").map((b,i)=>b==="1"?SHORT[i]:null).filter(Boolean);
-    evs = inc.length===4 ? "all four events" : inc.join(" + ");
+    const c = currentC(), inc = LIVE.filter(i=>invited(c,i)), forLadies = inc.filter(i=>EVENTS[i].ladiesOnly && p[1]>0);
+    evs = !inc.length ? "nothing yet (that event is for ladies)" : inc.length===LIVE.length ? WORDS[LIVE.length] : inc.map(i=>SHORT[i]).join(" + ");
+    if(forLadies.length) evs += " ("+forLadies.map(i=>SHORT[i]+": ladies only").join(", ")+")";
   }
   $("preview").innerHTML = scope==="custom" && tier!=="sau"
     ? `This guest gets: <b>${evs}</b>`
     : `This guest gets: <b>${who}</b> — <b>${evs}</b>`;
-  $("baseWarn").hidden = !(location.protocol==="file:" && !$("base").value.trim());
+  $("baseWarn").hidden = !(atHome(location.hostname) && !$("base").value.trim());
 }
 $("tierChips").addEventListener("click", e=>{
   const c = e.target.closest(".chip"); if(!c) return;
@@ -605,7 +614,7 @@ $("scopeChips").addEventListener("click", e=>{
   scope = c.dataset.scope;
   if(scope==="custom"){
     fillCustom(tier==="sau" ? [2,2] : tierPair());
-    for(let i=0;i<4;i++) $("e"+i).checked = true;
+    LIVE.forEach(i=>{ $("e"+i).checked = true; });
   }
   showForm();
 });
@@ -615,11 +624,12 @@ $("base").addEventListener("change", ()=>{ put("nz-admin-base", $("base").value.
 function startEdit(g){
   view.editId = g.id;
   $("gname").value = g.n;
-  const sau = g.c.some(p=>p[0]===-1);
+  const sau = LIVE.some(i=>g.c[i][0]===-1);
   tier = sau ? "sau" : "custom"; scope = "custom";
-  const top = g.c.reduce((m,p)=>[Math.max(m[0],p[0]), Math.max(m[1],p[1])], [0,0]);
+  const top = LIVE.map(i=>seats(g.c,i)).reduce((m,p)=>[Math.max(m[0],p[0]), Math.max(m[1],p[1])], [0,0]);
   $("gl").value = sau ? 2 : top[0]; $("gg").value = sau ? 2 : top[1];
-  g.c.forEach((p,i)=>{
+  LIVE.forEach(i=>{
+    const p = seats(g.c,i);
     $("e"+i).checked = invited(g.c,i);
     $("l"+i).value = p[0]<0 ? 0 : p[0]; $("g"+i).value = p[1]<0 ? 0 : p[1];
   });
@@ -630,7 +640,7 @@ function startEdit(g){
   $("formTitle").scrollIntoView({block:"start"});
 }
 function stopEdit(){
-  view.editId = null; tier = "2-2"; scope = "1111";
+  view.editId = null; tier = "2-2"; scope = ALL;
   $("gname").value = ""; $("gl").value = 2; $("gg").value = 2;
   $("formTitle").textContent = "Add a guest";
   $("addBtn").textContent = "Add to list";
@@ -649,7 +659,7 @@ $("addBtn").addEventListener("click", ()=>{
   if(view.editId){
     const g = guests.find(x=>x.id===view.editId);
     if(!g){ stopEdit(); return; }
-    const changed = g.n!==names[0] || !same(g.c,c), wasSent = g.sent;
+    const changed = g.n!==names[0] || LIVE.some(i=>!same(seats(g.c,i), seats(c,i))), wasSent = g.sent;
     if(changed){ g.n = names[0]; g.c = c; if(wasSent){ g.sent = false; g.sentAt = null; } }
     persist(); stopEdit(); render();
     say("addFlash", !changed ? "No changes" : wasSent ? "✓ Saved — their link has changed, so send it to them again" : "✓ Saved", 7000);
@@ -720,13 +730,13 @@ $("pasteBtn").addEventListener("click", ()=>{
 /* ---------------- spreadsheet, backup, restore ---------------- */
 function csvText(){
   const head = ["Guest","Ref","Sent","Reply"];
-  EVENTS.forEach(e=>head.push(e.label+" — invited ladies", e.label+" — invited gents", e.label+" — reply",
+  LIVE.map(i=>EVENTS[i]).forEach(e=>head.push(e.label+" — invited ladies", e.label+" — invited gents", e.label+" — reply",
                               e.label+" — ladies coming", e.label+" — gents coming"));
   head.push("Note","Replied on","Link");
-  const evCells = (c, r) => [].concat(...EVENTS.map((e,i)=>{
-    const v = r && r.events[e.key], isInv = c && invited(c,i);
-    return [ !c ? "" : !isInv ? "" : c[i][0]===-1 ? "Sau" : c[i][0],
-             !c ? "" : !isInv ? "" : c[i][0]===-1 ? "Sau" : c[i][1],
+  const evCells = (c, r) => [].concat(...LIVE.map(i=>{
+    const e = EVENTS[i], v = r && r.events[e.key], isInv = c && invited(c,i), p = c && seats(c,i);
+    return [ !isInv ? "" : p[0]===-1 ? "Sau" : p[0],
+             !isInv ? "" : p[0]===-1 ? (e.ladiesOnly ? 0 : "Sau") : p[1],
              !v ? "" : v.r==="accept" ? "coming" : "not coming",
              v && v.r==="accept" ? v.l : "", v && v.r==="accept" ? v.g : "" ];
   }));

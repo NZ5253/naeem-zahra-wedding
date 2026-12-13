@@ -1,0 +1,5 @@
+__pycache__/
+gate/bake
+gate/*.npy
+gate/*.in
+gate/*.out

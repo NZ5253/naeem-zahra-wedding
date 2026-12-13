@@ -1,40 +1,58 @@
 # Naeem & Zahra — Wedding Invitation
 
-A personalised digital wedding invitation (in the style of the Invitely invite you received),
-built as a single static page — no framework, no build step, free to host.
+A personalised digital wedding invitation: plain files, no framework, no build step, free to host.
+
+The card opens from a ruby set in carved marble, the *ajab yaqoot ahmar* of the family's text. Touch
+it and you fall through the stone; an eight-pointed star opens and the card writes itself. The words
+are the family's own handwritten pages. In every event's pomegranate, one ruby seed is lit for each
+seat kept for that guest, and a topi is crocheted a few stitches further every day until the first
+event.
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `index.html` | The invitation itself. All design + logic in one file. |
+| `index.html` | The invitation: text, design and settings. This is the file to edit. |
 | `admin.html` | The guest manager: your guest list, each guest's personal link and WhatsApp message, who has replied, and the headcount per event. **Don't share this link with guests.** |
-| `assets/ring.webp` | The ruby signet-ring artwork (names digitally removed; yours overlay as live text — edit them in the `.gnames` markup/CSS). |
-| `assets/paper.jpg`, `assets/corner-*.webp` | Parchment texture and corner foliage artwork. |
-| `assets/music.mp3` | *(optional — add yourself)* background audio for the Music button. |
-| `tests/` | Automated end-to-end test of the whole invite-and-reply flow (`python3 tests/run_e2e.py`). Not deployed. |
-| `assets/KanzalMarjaan.woff2` | *(optional — add yourself)* the Kanz al-Marjaan font; the page uses it automatically if present, otherwise falls back to similar Google fonts. |
+| `assets/ruby.js`, `garden.js`, `art.js` | The ruby, the pen drawings and the topi. Nothing to edit here. |
+| `assets/*.webp` | The carved marble, the stitched ribbon, the paper, and a still picture of the ruby for phones that cannot draw it live. |
+| `assets/og.jpg` | The picture WhatsApp shows next to a link. |
+| `assets/music.mp3` | *(optional, add yourself)* background audio; a music button then appears. |
+| `assets/KanzalMarjaan.woff2` | *(optional, add yourself)* the Kanz al-Marjaan font. Remove the two comment marks at the top of the styles in `index.html` and all Lisan al-Dawat text uses it. |
+| `tests/` | Automated test of the whole invite-and-reply flow (`python3 tests/run_e2e.py`). Not deployed. |
+| `design/` | The scripts that made the artwork. Not needed for the site, not deployed. |
 
 ## Deploy (pick one — all free)
 
-**Vercel (like the invite you received):**
+**Vercel (this card is there, and updates itself on every push to GitHub):**
 1. Go to <https://vercel.com/new>, sign in.
-2. Drag-and-drop this `naeem-zahra-wedding` folder (or push it to GitHub and import).
-3. You get a URL like `https://naeem-zahra.vercel.app`.
+2. Push this folder to GitHub and import it.
+3. You get a URL like `https://naeem-zahra-wedding.vercel.app`.
 
 **Netlify:** drag the folder onto <https://app.netlify.com/drop>.
 
 **GitHub Pages:** push to a repo → Settings → Pages → deploy from branch.
 
-## Before sharing — edit `CONFIG` at the top of the `<script>` in `index.html`
+## Changing the card: `CONFIG` in `index.html`
 
-- `whatsapp`: the number that receives RSVPs — set to `4917643277891`.
-- `events[*].start/end`, `time`, `whenText`: all events are set to 8:30 PM (confirmed); edit here if a time ever changes.
-- `events[*].hijri`: the Hijri dates are 6, 8, 10 and 13 Shawwal al-Mukarram 1448 H (Misri calendar) — confirm with the family.
-- `venue` / `mapQuery`: check the Google-Maps search text opens the right place.
-- `salaamsMen` / `salaamsLadies`: family names for the salaams section.
-- Arabic/Urdu spellings in the hero (`index.html`, "names" block): confirm
-  نعيم / زهرة and the fathers' lines are spelled the way your family writes them.
+- `events`: the three events. `title` and `lines` are the Lisan al-Dawat text, where `[letters in
+  brackets]` are set small and raised. `time`, `whenText`, `start` and `end` must be changed together.
+  `venue` is shown in English and `mapQuery` is what the *Map* link searches for.
+- `active:false` switches an event off. *Reet ni Majlis* (13 March) is switched off because it is not
+  on the family's pages. Don't delete it or change the order: the guest links count on it.
+- `ladiesOnly:true` (the Majlis) means gents are neither invited nor counted.
+- `phone`: the number on the card for guests who cannot come. `whatsapp`: the number that receives replies.
+- `salaamsMen` / `salaamsLadies`: the names in the salaams.
+- `topiFrom`: the day the topi was begun.
+
+The opening text (bismillah to *Libas al-Anwar*) and its English translation are in `index.html`
+under "PAGE ONE". The two large names are drawings: see `design/README.md` to change them.
+
+If you switch an event on or off, or change who it is for, do the same in `EVENTS` at the top of the
+script in `admin.html`.
+
+Handy links: add `#rsvp` to a guest's link to go straight to the reply form, or `?noanim` (`&noanim`
+on a personal link) to skip the ruby. Search engines are asked not to list the page.
 
 ## Inviting guests and keeping track
 
@@ -42,7 +60,7 @@ Everything happens in the guest manager: open `https://your-site/admin.html` (th
 one, always in the same browser).
 
 **1. Add your guests.** Type a name, tap how many are invited (Sau, 1 lady, 1 gent, couple,
-2 + 2, or custom) and which events, then *Add to list*. Put one name per line to add several
+2 + 2, or custom) and which events, then *Add to list*. The Majlis takes the ladies' number only. Put one name per line to add several
 guests with the same numbers at once. *Custom per event* lets you untick events and set
 different numbers for each. *Edit* on a row changes a guest later; if their link was already
 sent it changes, so the row goes back to "not sent" and you send it again.
@@ -71,13 +89,19 @@ each session and keep the file; *Restore backup* loads it back, on the same or a
 device, without creating duplicates. *Download spreadsheet (CSV)* gives the whole list with
 replies for Excel.
 
-The plain address with no `?i=` shows a general invitation to all four events and asks the
+The plain address with no `?i=` shows a general invitation to all three events and asks the
 guest for their name when they reply. Those replies are listed under *Other replies* and are
 included in the headcount. Only broadcast it if everyone in the group is invited to everything.
 
 The name and numbers are written in the link itself, so a guest who edits their link can
 change them. The reply is still checked against your list, which is why over-invitations are
 flagged.
+
+## A printed card
+
+Open a guest's link on a computer and print it (Ctrl+P, then a printer or *Save as PDF*): four A4
+pages with that guest's name and numbers filled in: the ruby as the cover, the names, the events
+and the salaams. Turn on *Background graphics* in the print window. Printed from a phone, the cover is left out.
 
 ## Online guest book (Firebase, optional, free)
 
@@ -147,14 +171,18 @@ python3 tests/run_e2e.py
 Needs Python 3 and Chrome or Chromium. It serves the site locally, stands in for the Firebase
 guest book, and plays both roles in a headless browser: the host building the list, sending,
 recording replies and restoring a backup, and guests opening their links and replying by
-WhatsApp and online. Run it after any change to `index.html` or `admin.html`. If you rename
-an event or change the event list, update `EVENTS` at the top of the script in `admin.html`
-to match `CONFIG.events` in `index.html`.
+WhatsApp and online. Run it after any change to `index.html` or `admin.html`.
 
 ## Preview locally
 
 ```bash
-cd naeem-zahra-wedding
 python3 -m http.server 8742
 # open http://localhost:8742
 ```
+
+Opening `index.html` by double-click works too, but then the ruby is a still picture: browsers
+only draw it live from a web address.
+
+In a preview *Send Reply* shows what a guest would see but sends nothing, so it can be tried
+freely. The guest manager warns that links made there do not open for guests: the real list lives
+in the manager on the site.

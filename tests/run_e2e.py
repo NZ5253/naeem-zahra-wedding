@@ -55,11 +55,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0)
         return self.rfile.read(n) if n else b""
 
-    def send_page(self, name, firebase):
+    def send_page(self, name, firebase, as_published=False):
         """index.html / admin.html with the outside world swapped for this server."""
         with open(os.path.join(ROOT, name), encoding="utf-8") as f:
             text = f.read()
         text = re.sub(r'<link href="https://fonts\.googleapis\.com/css2[^>]*>', "", text)
+        if as_published:                             # with the real guest book's address; the test page catches whatever it tries to send
+            return self.send_text(text)
         for real in ("https://firestore.googleapis.com", "https://identitytoolkit.googleapis.com"):
             text = text.replace(real, self.origin())
         if name == "index.html":
@@ -68,6 +70,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             text, n2 = re.subn(r'apiKey:\s*"[^"]*"', 'apiKey: "%s"' % key, text, count=1)
             if n1 != 1 or n2 != 1:
                 return self.send_error(500, "CONFIG.firebase not found in index.html")
+        self.send_text(text)
+
+    def send_text(self, text):
         body = text.encode()
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -106,6 +111,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 out["nextPageToken"] = str(start + 2)
             return self.send_json(200, out)
 
+        if path.startswith("/published/"):           # /published/... = the site exactly as it goes online
+            if path == "/published/":
+                return self.send_page("index.html", True, as_published=True)
+            self.path = path[len("/published"):]
+            return super().do_GET()
         firebase = path.startswith("/fb/")           # /fb/... = the site with the guest book on
         rel = path[3:] if firebase else path
         if rel in ("/", "/index.html"):
@@ -153,7 +163,7 @@ def main():
     profile = tempfile.mkdtemp(prefix="nz-e2e-")
     try:
         run = subprocess.run(
-            [chrome, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+            [chrome, "--headless=new", "--disable-gpu", "--force-prefers-reduced-motion", "--no-first-run", "--no-default-browser-check",
              "--user-data-dir=" + profile, "--enable-logging=stderr", "--window-size=1500,1000",
              "--virtual-time-budget=180000", "--dump-dom", "http://127.0.0.1:%d/tests/e2e.html" % port],
             capture_output=True, text=True, timeout=420)
