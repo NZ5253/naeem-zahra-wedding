@@ -204,14 +204,14 @@ const N9 = "Maria bai Shabbir bhai Kapadia";             // replies on the open 
     const pageText = ["#gate",".page","footer"].map(q => d.querySelector(q).textContent).join(" ");
     check("nothing on their page mentions a separate Reet evening on the 13th", !/Reet ni|13 Mar|13 ·/i.test(pageText), (pageText.match(/.{30}(Reet ni|13 Mar|13 ·).{30}/i)||[])[0]);
     eq("the footer lists only their dates", flat(el(gw,"footDates")), "15 · 17 · 20 March 2027 — Karachi");
-    eq("the countdown runs to their first event", +flat(el(gw,"cd-d")), daysTo("2027-03-15T13:00:00+05:00"));
+    eq("the countdown runs to their first event", +flat(el(gw,"cd-d")), daysTo("2027-03-15T13:30:00+05:00"));
     eq("the dates are as written by the family", [...d.querySelectorAll(".ecard .lines span:first-child")].map(flat),
        ["٨ شوال المكرم ١٤٤٨ھ بمطابق 15th Mar 2027","١٠ شوال المكرم ١٤٤٨ھ بمطابق 17th Mar 2027","١٣ شوال المكرم ١٤٤٨ھ بمطابق 20th Mar 2027"]);
-    eq("so are the times", [...d.querySelectorAll(".ecard .when b")].map(flat), ["1:00 PM","8:30 PM","8:30 PM"]);
-    check("the number for regrets can be dialled", el(gw,"phone").href==="tel:+923323328752" && flat(el(gw,"phone"))==="0332-3328752", el(gw,"phone").href);
+    eq("so are the times", [...d.querySelectorAll(".ecard .when b")].map(flat), ["1:30 PM","8:30 PM","8:30 PM"]);
+    check("the number for regrets can be dialled", el(gw,"phone").href==="tel:+923352534857" && flat(el(gw,"phone"))==="0335-2534857", el(gw,"phone").href);
     const links = d.querySelector(".ecard").querySelectorAll(".links a");
     check("Map searches for the venue", decodeURIComponent(links[0].href).includes("query=Umme Kulsoom Jamat Khana Karachi"), links[0].href);
-    check("Calendar puts the majlis at 1:00 PM Karachi time", links[1].href.includes("dates=20270315T080000Z/20270315T103000Z"), links[1].href);
+    check("Calendar puts the majlis at 1:30 PM Karachi time", links[1].href.includes("dates=20270315T083000Z/20270315T110000Z"), links[1].href);
     check("a personal invitation does not ask for a name", el(gw,"nameWrap").hidden);
 
     gw = await openGuest(linkOf(w,N6));
